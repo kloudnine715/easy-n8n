@@ -1,0 +1,41 @@
+# Dependencies
+easy-n8n/node_modules/
+
+# Build outputs
+easy-n8n/dist/
+easy-n8n/dist-ssr/
+easy-n8n/src-tauri/target/
+easy-n8n/src-tauri/gen/schemas
+
+# Large binary resources (build locally with PyInstaller)
+easy-n8n/src-tauri/resources/server.exe
+easy-n8n/src-tauri/resources/backend.zip
+easy-n8n/src-tauri/resources/python/
+
+# Python cache
+**/__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local overrides
+*.local
