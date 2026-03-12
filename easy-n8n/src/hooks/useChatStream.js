@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import {
   streamChat,
+  streamConsult,
   getWorkflows,
   getWorkflow,
   createWorkflow,
@@ -94,6 +95,7 @@ export function useChatStream({
   setSelectedWfId,
   setWorkflows,
   referenceWorkflows,
+  mode = 'build',
 }) {
   const [loading, setLoading] = useState(false);
   const [streamText, setStreamText] = useState('');
@@ -283,28 +285,41 @@ export function useChatStream({
       ? { ...loadedWf, _n8n_id: selectedWfId || null }
       : null;
 
-    const body = {
-      message: text,
-      history: chatHistory.slice(-20).map((m) => ({
-        role: m.type === 'user' ? 'user' : 'assistant',
-        content: m.type === 'user' ? m.text : m.summary || m.text || '',
-      })),
-      workflow_context: wfCtx,
-      model: chatModel || settings.model || null,
-      image: imgs?.[0] || null,
-      images: imgs || null,
-      ...(meta?.workflow_name && { workflow_name: meta.workflow_name }),
-      ...(meta?.trigger_type && { trigger_type: meta.trigger_type }),
-      ...(sessionWorkflows.length > 0 && { session_workflows: sessionWorkflows }),
-      ...(referenceWorkflows?.length > 0 && { reference_workflows: referenceWorkflows }),
-    };
+    const isConsult = mode === 'consult';
+
+    const body = isConsult
+      ? {
+          message: text,
+          history: chatHistory.slice(-20).map((m) => ({
+            role: m.type === 'user' ? 'user' : 'assistant',
+            content: m.type === 'user' ? m.text : m.text || '',
+          })),
+          workflow_context: wfCtx,
+          model: chatModel || settings.model || null,
+          ...(referenceWorkflows?.length > 0 && { reference_workflows: referenceWorkflows }),
+        }
+      : {
+          message: text,
+          history: chatHistory.slice(-20).map((m) => ({
+            role: m.type === 'user' ? 'user' : 'assistant',
+            content: m.type === 'user' ? m.text : m.summary || m.text || '',
+          })),
+          workflow_context: wfCtx,
+          model: chatModel || settings.model || null,
+          image: imgs?.[0] || null,
+          images: imgs || null,
+          ...(meta?.workflow_name && { workflow_name: meta.workflow_name }),
+          ...(meta?.trigger_type && { trigger_type: meta.trigger_type }),
+          ...(sessionWorkflows.length > 0 && { session_workflows: sessionWorkflows }),
+          ...(referenceWorkflows?.length > 0 && { reference_workflows: referenceWorkflows }),
+        };
 
     const ac = new AbortController();
     abortRef.current = ac;
     let raw = '';
 
     try {
-      const resp = await streamChat(body);
+      const resp = await (isConsult ? streamConsult(body) : streamChat(body));
       if (!resp.ok) {
         const errText = await resp.text().catch(() => '서버 오류');
         throw new Error(errText);
@@ -348,8 +363,12 @@ export function useChatStream({
             addMessage({ type: 'ai', text: data.msg, isSystem: true });
           } else if (data.step === 'token') {
             raw += data.t;
-            const display = extractStreamDisplay(raw);
-            if (display !== null) setStreamText(display);
+            if (isConsult) {
+              setStreamText(raw);
+            } else {
+              const display = extractStreamDisplay(raw);
+              if (display !== null) setStreamText(display);
+            }
           } else if (data.step === 'done') {
             setProgressMsg('');
             const result = data.result || {};

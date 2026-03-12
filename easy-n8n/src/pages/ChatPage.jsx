@@ -5,6 +5,7 @@ import { readTextFile } from '@tauri-apps/plugin-fs';
 import { toast } from '../store/toastStore';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '../store/appStore';
+import { useChatSessionStore } from '../store/chatSessionStore';
 import { getWorkflows, getWorkflow, getModels, createWorkflow, getRelatedWorkflows } from '../api/client';
 import { Button } from '../components/ui/Button';
 import { UserBubble, AiBubble } from '../components/chat/ChatBubbles';
@@ -14,25 +15,43 @@ import { ImportPreviewModal } from '../components/chat/ImportPreviewModal';
 import { useChatStream, compressImage } from '../hooks/useChatStream';
 import { useWorkflowActions } from '../hooks/useWorkflowActions';
 
-const SUGGESTIONS = [
+const BUILD_SUGGESTIONS = [
   '매일 아침 AI 뉴스 요약해서 이메일로 보내줘',
   'Slack 메시지를 ChatGPT로 자동 분석하는 워크플로우',
   '구글 시트 변경 시 자동으로 알림 보내기',
   '웹훅 데이터를 DB에 자동으로 저장하는 플로우',
 ];
 
-export default function ChatPage() {
+const CONSULT_SUGGESTIONS = [
+  '이 워크플로우 구조를 분석해서 설명해줘',
+  'Notion과 Slack을 연동하는 자동화 가능할까?',
+  '워크플로우 에러가 자주 나는 원인이 뭘까?',
+  '이 워크플로우의 상세 문서를 작성해줘',
+];
+
+export default function ChatPage({ mode = 'build' }) {
   const {
-    chatHistory,
-    addMessage,
-    popLastMessage,
-    clearChat,
-    truncateChat,
     settings,
     setLastWorkflow,
     setEditingWorkflow,
     addHistory,
   } = useAppStore();
+
+  const {
+    messages: chatHistory,
+    addMessage,
+    popLastMessage,
+    truncateMessages: truncateChat,
+    hydrated: sessionHydrated,
+    init: initSessions,
+    activateMode,
+    newChat,
+    sessions,
+    currentSessionId,
+    switchSession,
+    getCurrentTitle,
+    getSessionsForMode,
+  } = useChatSessionStore();
 
   const [input, setInput] = useState('');
   const [attachedImages, setAttachedImages] = useState([]);
@@ -56,6 +75,15 @@ export default function ChatPage() {
     .filter((id) => id !== selectedWfId && loadedWfs[id])
     .map((id) => ({ id, name: loadedWfs[id]?.name || '', workflow: loadedWfs[id] }));
 
+  const clearChat = useCallback(() => {
+    const { messages, _flushSave, currentSessionId } = useChatSessionStore.getState();
+    useChatSessionStore.setState({ messages: [] });
+    _flushSave([]);
+  }, []);
+
+  const isConsult = mode === 'consult';
+  const SUGGESTIONS = isConsult ? CONSULT_SUGGESTIONS : BUILD_SUGGESTIONS;
+
   // ── Hooks ──
   const stream = useChatStream({
     chatHistory,
@@ -71,6 +99,7 @@ export default function ChatPage() {
     setSelectedWfId,
     setWorkflows,
     referenceWorkflows,
+    mode,
   });
 
   const actions = useWorkflowActions({
@@ -87,7 +116,18 @@ export default function ChatPage() {
     settings,
   });
 
-  // ── Init ──
+  const modeSessions = getSessionsForMode(mode);
+
+  // ── Init sessions ──
+  useEffect(() => {
+    if (!sessionHydrated) {
+      initSessions(mode);
+    } else {
+      activateMode(mode);
+    }
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Init workflows & models ──
   useEffect(() => {
     getWorkflows()
       .then((d) => setWorkflows(d.data?.workflows || []))
@@ -106,6 +146,29 @@ export default function ChatPage() {
 
   const [scanningRelated, setScanningRelated] = useState(false);
 
+  // ── New Chat (replaces reset) ──
+  const handleNewChat = useCallback(async () => {
+    await newChat(mode);
+    stream.clearSessionWorkflows();
+    setSelectedWfIds([]);
+    setLoadedWfs({});
+    setSelectedWfId('');
+    setLocalEditing(null);
+    setEditingWorkflow(null);
+    setChatModel(settings.model || 'claude-sonnet-4-6');
+  }, [newChat, mode, stream, setEditingWorkflow, settings.model]);
+
+  // ── Session switch ──
+  const handleSwitchSession = useCallback(async (sessionId) => {
+    await switchSession(sessionId);
+    stream.clearSessionWorkflows();
+    setSelectedWfIds([]);
+    setLoadedWfs({});
+    setSelectedWfId('');
+    setLocalEditing(null);
+    setEditingWorkflow(null);
+  }, [switchSession, stream, setEditingWorkflow]);
+
   // ── Workflow selection (primary target) ──
   const selectWorkflow = useCallback(
     async (id) => {
@@ -122,8 +185,6 @@ export default function ChatPage() {
         const wf = d.data?.workflow;
         setLocalEditing(wf);
         setEditingWorkflow(wf);
-        clearChat();
-        stream.clearSessionWorkflows();
 
         if (wf) {
           const nodes = wf.nodes || [];
@@ -158,7 +219,7 @@ export default function ChatPage() {
         console.warn('워크플로우 로드 실패:', e);
       }
     },
-    [setEditingWorkflow, addMessage, clearChat],
+    [setEditingWorkflow, addMessage],
   );
 
   // ── Find related workflows (on-demand) ──
@@ -241,7 +302,6 @@ export default function ChatPage() {
   const toggleWf = useCallback(
     async (id) => {
       if (selectedWfIds.includes(id)) {
-        // Remove
         const remaining = selectedWfIds.filter((wid) => wid !== id);
         setSelectedWfIds(remaining);
         setLoadedWfs((prev) => {
@@ -260,7 +320,6 @@ export default function ChatPage() {
         }
       } else {
         if (selectedWfIds.length >= 5) return;
-        // Add
         try {
           const d = await getWorkflow(id);
           const wf = d.data?.workflow;
@@ -329,8 +388,8 @@ export default function ChatPage() {
   };
 
   // ── New workflow submit ──
-  const handleNewWfSubmit = ({ name, trigger, desc }) => {
-    clearChat();
+  const handleNewWfSubmit = async ({ name, trigger, desc }) => {
+    await newChat();
     stream.clearSessionWorkflows();
     setLocalEditing(null);
     setEditingWorkflow(null);
@@ -407,11 +466,20 @@ export default function ChatPage() {
     return -1;
   })();
 
+  if (!sessionHydrated) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="w-6 h-6 rounded-full border-2 border-[#6c63ff]/60 border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
   // ── Render ──
   return (
     <div className="flex flex-col h-full">
       {/* ── Top bar ── */}
       <ChatToolbar
+        mode={mode}
         onNewWorkflow={() => setNewWfOpen(true)}
         onImportFile={handleImportFile}
         selectedWfId={selectedWfId}
@@ -431,16 +499,11 @@ export default function ChatPage() {
         editingWorkflow={localEditing}
         onAutoDebug={actions.handleAutoDebug}
         debugging={actions.debugging}
-        onReset={() => {
-          clearChat();
-          stream.clearSessionWorkflows();
-          setSelectedWfIds([]);
-          setLoadedWfs({});
-          setSelectedWfId('');
-          setLocalEditing(null);
-          setEditingWorkflow(null);
-          setChatModel(settings.model || 'claude-sonnet-4-6');
-        }}
+        onNewChat={handleNewChat}
+        sessionTitle={getCurrentTitle()}
+        sessions={modeSessions}
+        currentSessionId={currentSessionId}
+        onSwitchSession={handleSwitchSession}
       />
 
       {/* ── Messages area ── */}
@@ -451,10 +514,12 @@ export default function ChatPage() {
               <Sparkles size={28} className="text-white" />
             </div>
             <h2 className="text-[22px] font-bold text-white mb-2">
-              무엇을 만들까요?
+              {isConsult ? '무엇이 궁금하세요?' : '무엇을 만들까요?'}
             </h2>
             <p className="text-[17px] text-white/50 mb-10 text-center max-w-md">
-              자연어로 설명하면 n8n 워크플로우를 자동으로 만들어드려요
+              {isConsult
+                ? 'n8n 워크플로우에 대해 질문하거나 분석·조언을 받아보세요'
+                : '자연어로 설명하면 n8n 워크플로우를 자동으로 만들어드려요'}
             </p>
             <div
               className="grid grid-cols-2 gap-3 w-full max-w-[820px]"
@@ -602,7 +667,7 @@ export default function ChatPage() {
                   paddingBottom: 13,
                   paddingLeft: 18,
                 }}
-                placeholder="워크플로우를 설명하거나 질문하세요..."
+                placeholder={isConsult ? 'n8n에 대해 질문하거나 워크플로우 분석을 요청하세요...' : '워크플로우를 설명하거나 질문하세요...'}
                 value={input}
                 onChange={(e) => {
                   setInput(e.target.value);
@@ -659,22 +724,26 @@ export default function ChatPage() {
         </div>
       </div>
 
-      {/* ── Modals ── */}
-      <NewWorkflowModal
-        open={newWfOpen}
-        onClose={() => setNewWfOpen(false)}
-        onSubmit={handleNewWfSubmit}
-      />
-      <ImportPreviewModal
-        open={importOpen}
-        onClose={() => {
-          setImportOpen(false);
-          setImportedWf(null);
-        }}
-        workflow={importedWf}
-        deploying={importDeploying}
-        onDeploy={handleDeployImported}
-      />
+      {/* ── Modals (build mode only) ── */}
+      {!isConsult && (
+        <>
+          <NewWorkflowModal
+            open={newWfOpen}
+            onClose={() => setNewWfOpen(false)}
+            onSubmit={handleNewWfSubmit}
+          />
+          <ImportPreviewModal
+            open={importOpen}
+            onClose={() => {
+              setImportOpen(false);
+              setImportedWf(null);
+            }}
+            workflow={importedWf}
+            deploying={importDeploying}
+            onDeploy={handleDeployImported}
+          />
+        </>
+      )}
     </div>
   );
 }

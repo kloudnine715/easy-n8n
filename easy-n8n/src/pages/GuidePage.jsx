@@ -15,7 +15,8 @@ import {
 const SECTIONS = [
   { id: "start",       icon: Rocket,        label: "시작하기" },
   { id: "settings",    icon: Settings,      label: "설정하기" },
-  { id: "chat",        icon: MessageSquare, label: "AI 채팅" },
+  { id: "chat",        icon: Sparkles,      label: "AI 생성" },
+  { id: "consult",     icon: MessageSquare, label: "AI 상담" },
   { id: "workflows",   icon: Workflow,      label: "워크플로우 관리" },
   { id: "history",     icon: History,       label: "히스토리" },
   { id: "credentials", icon: KeyRound,      label: "크레덴셜" },
@@ -228,8 +229,8 @@ function ChatIllust() {
     <div className="flex items-center justify-center" style={{ height: 140 }}>
       <div className="w-[300px] rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.06] bg-white/[0.02]">
-          <MessageSquare size={12} className="text-[#6c63ff]" />
-          <span className="text-[11px] text-white/45 font-medium">AI 채팅</span>
+          <Sparkles size={12} className="text-[#6c63ff]" />
+          <span className="text-[11px] text-white/45 font-medium">AI 생성</span>
         </div>
         <div className="p-3 space-y-2.5">
           <motion.div className="flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
@@ -450,8 +451,8 @@ function SectionStart() {
         <h1 className="text-[32px] font-extrabold text-white mb-4 text-center mt-4">
           Easy n8n에 오신 것을 환영합니다!
         </h1>
-        <p className="text-[18px] text-white/60 leading-[1.9] text-center max-w-lg mx-auto">
-          AI에게 말하듯 설명하면 n8n 워크플로우가 자동으로 만들어지는 도구입니다.
+        <p className="text-[18px] text-white/60 leading-[1.9] text-center mx-auto" style={{ maxWidth: 520 }}>
+          AI에게 말하듯 설명하면 n8n 워크플로우가 자동으로 만들어지는 도구입니다.<br />
           코딩 없이, 자연어만으로 자동화를 시작해보세요.
         </p>
       </HeroCard>
@@ -462,15 +463,16 @@ function SectionStart() {
         n8n을 몰라도 괜찮습니다. 원하는 자동화를 글로 설명하면 AI가 알아서 만들어줍니다.
       </p>
 
-      <div className="grid grid-cols-3 gap-4 my-8">
+      <div className="grid grid-cols-3 gap-5 my-8">
         {[
-          { icon: MessageSquare, color: "#6c63ff", title: "자연어로 요청", desc: "채팅으로 원하는 자동화를 설명하세요" },
-          { icon: Sparkles, color: "#a78bfa", title: "AI가 자동 생성", desc: "워크플로우를 자동으로 만들어줍니다" },
-          { icon: Zap, color: "#22d3a0", title: "n8n에 즉시 배포", desc: "생성 즉시 n8n에 배포되어 실행됩니다" },
+          { icon: MessageSquare, color: "#6c63ff", title: "자연어로 요청", desc: "채팅으로 원하는 자동화를\n설명하세요" },
+          { icon: Sparkles, color: "#a78bfa", title: "AI가 자동 생성", desc: "워크플로우를 자동으로\n만들어줍니다" },
+          { icon: Zap, color: "#22d3a0", title: "n8n에 즉시 배포", desc: "생성 즉시 n8n에\n배포되어 실행됩니다" },
         ].map((item, i) => (
           <motion.div
             key={i}
-            className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-6 text-center"
+            className="rounded-2xl bg-white/[0.02] border border-white/[0.06] text-center"
+            style={{ padding: '28px 20px' }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
@@ -482,7 +484,7 @@ function SectionStart() {
               <item.icon size={20} style={{ color: item.color }} />
             </div>
             <div className="text-[16px] font-semibold text-white/80 mb-2">{item.title}</div>
-            <div className="text-[14px] text-white/45 leading-relaxed">{item.desc}</div>
+            <div className="text-[14px] text-white/45 leading-relaxed whitespace-pre-line">{item.desc}</div>
           </motion.div>
         ))}
       </div>
@@ -558,7 +560,7 @@ function SectionSettings() {
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
         워크플로우 생성에 사용할 기본 AI 모델을 선택합니다. 드롭다운에서 원하는 모델을 고른 뒤 오른쪽 <GuideBadge>저장</GuideBadge> 버튼을 누르세요.
       </p>
-      <Tip>모델은 AI 채팅 화면에서도 임시로 변경할 수 있습니다. 여기서 설정한 값이 기본값으로 사용됩니다.</Tip>
+      <Tip>모델은 AI 생성/AI 상담 화면에서도 임시로 변경할 수 있습니다. 여기서 설정한 값이 기본값으로 사용됩니다.</Tip>
 
       <H3>n8n 연결 — URL</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
@@ -604,7 +606,7 @@ function SectionSettings() {
 
 
 /* ====================================================================== */
-/*  Section: AI 채팅                                                        */
+/*  Section: AI 생성                                                        */
 /* ====================================================================== */
 
 function SectionChat() {
@@ -612,11 +614,11 @@ function SectionChat() {
     <div>
       <HeroCard>
         <ChatIllust />
-        <h1 className="text-[26px] font-bold text-white text-center mt-4">AI 채팅</h1>
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">AI 생성</h1>
         <p className="text-[16px] text-white/50 text-center mt-2">자연어로 워크플로우를 생성하고 수정하세요</p>
       </HeroCard>
 
-      <H2><MessageSquare size={24} className="text-[#a78bfa]" /> AI 채팅</H2>
+      <H2><Sparkles size={24} className="text-[#a78bfa]" /> AI 생성</H2>
 
       <H3>워크플로우 생성하기</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
@@ -725,11 +727,133 @@ function SectionChat() {
 
       <Divider />
 
-      <H3>채팅 초기화</H3>
+      <H3>새 채팅</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
-        입력창 오른쪽의 <RotateCcw size={15} className="inline text-white/50" /> 버튼을 누르면 채팅 기록이 초기화되고 새 워크플로우 생성을 처음부터 시작합니다.
+        툴바의 <GuideBadge>새 채팅</GuideBadge> 버튼을 누르면 현재 대화가 저장되고 새로운 채팅 세션이 시작됩니다.
+        이전 세션은 세션 드롭다운이나 히스토리 페이지에서 다시 열 수 있습니다.
       </p>
-      <Warning>채팅 초기화는 채팅 기록만 지웁니다. n8n에 이미 배포된 워크플로우는 그대로 남습니다.</Warning>
+
+      <H3>채팅 세션 관리</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        모든 채팅은 로컬에 자동 저장됩니다. 툴바의 세션 드롭다운에서 이전 대화를 전환하거나,
+        히스토리 페이지의 "채팅 세션" 탭에서 이름 변경·삭제가 가능합니다.
+      </p>
+      <Tip>AI는 현재 세션의 대화 내용만 참고합니다. 새로운 주제의 워크플로우를 만들 때는 "새 채팅"으로 시작하는 것이 좋습니다.</Tip>
+    </div>
+  );
+}
+
+
+/* ====================================================================== */
+/*  Section: AI 상담                                                        */
+/* ====================================================================== */
+
+function ConsultIllust() {
+  return (
+    <div className="flex items-center justify-center" style={{ height: 140 }}>
+      <div className="w-[300px] rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.06] bg-white/[0.02]">
+          <MessageSquare size={12} className="text-[#22d3a0]" />
+          <span className="text-[11px] text-white/45 font-medium">AI 상담</span>
+        </div>
+        <div className="p-3 space-y-2.5">
+          <motion.div className="flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
+            <div className="bg-[#6c63ff]/15 border border-[#6c63ff]/20 rounded-xl rounded-tr-sm px-3 py-2 max-w-[80%]">
+              <span className="text-[12px] text-white/75">이 워크플로우 구조를 분석해줘</span>
+            </div>
+          </motion.div>
+          <motion.div className="flex justify-start" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+            <div className="bg-[#22d3a0]/[0.08] border border-[#22d3a0]/15 rounded-xl rounded-tl-sm px-3 py-2">
+              <div className="flex items-center gap-1.5">
+                <MessageSquare size={10} className="text-[#22d3a0]" />
+                <span className="text-[11px] text-[#22d3a0]/80 font-medium">분석 결과를 정리했어요</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionConsult() {
+  return (
+    <div>
+      <HeroCard gradient="from-[#22d3a0]/[0.1] to-[#6c63ff]/[0.05]" borderColor="border-[#22d3a0]/[0.18]">
+        <ConsultIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">AI 상담</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">n8n에 대해 질문하고, 워크플로우를 분석·조언받으세요</p>
+      </HeroCard>
+
+      <H2><MessageSquare size={24} className="text-[#22d3a0]" /> AI 상담</H2>
+
+      <H3>AI 상담이란?</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        AI 상담은 워크플로우를 직접 생성하거나 수정하지 않고, n8n과 자동화에 대한
+        <strong className="text-white"> 질문·분석·조언</strong>을 받을 수 있는 상담 전용 채팅입니다.
+        AI 생성과 별도의 채팅 세션으로 관리됩니다.
+      </p>
+
+      <ExampleBox
+        title="상담 요청 예시"
+        items={[
+          "이 워크플로우의 구조를 분석해서 설명해줘",
+          "Notion과 Slack을 연동하는 자동화가 가능할까?",
+          "워크플로우 에러가 자주 나는 원인이 뭘까?",
+          "이 워크플로우의 상세 문서를 작성해줘",
+        ]}
+      />
+
+      <H3>AI 생성과의 차이</H3>
+      <div className="grid grid-cols-2 gap-5 my-8">
+        <div className="rounded-2xl bg-[#a78bfa]/[0.06] border border-[#a78bfa]/[0.15] px-6 py-5">
+          <div className="flex items-center gap-3 mb-3">
+            <Sparkles size={16} className="text-[#a78bfa]" />
+            <span className="text-[15px] font-semibold text-[#a78bfa]/80">AI 생성</span>
+          </div>
+          <p className="text-[14px] text-white/50 leading-relaxed">
+            워크플로우를 <strong className="text-white/65">생성·수정·배포</strong>합니다.
+            새 워크플로우, JSON 불러오기, n8n 반영, 자동 디버깅 기능을 사용할 수 있습니다.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[#22d3a0]/[0.06] border border-[#22d3a0]/[0.15] px-6 py-5">
+          <div className="flex items-center gap-3 mb-3">
+            <MessageSquare size={16} className="text-[#22d3a0]" />
+            <span className="text-[15px] font-semibold text-[#22d3a0]/80">AI 상담</span>
+          </div>
+          <p className="text-[14px] text-white/50 leading-relaxed">
+            워크플로우에 대해 <strong className="text-white/65">질문·분석·조언</strong>을 받습니다.
+            참고 대상을 선택하면 해당 워크플로우를 맥락으로 더 정확한 답변을 받을 수 있습니다.
+          </p>
+        </div>
+      </div>
+
+      <H3>참고 대상 / 멀티 참고</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        AI 상담에서도 워크플로우를 <GuideBadge color="green">참고 대상</GuideBadge>으로 선택할 수 있습니다.
+        선택한 워크플로우의 JSON이 AI에게 전달되어 더 정확한 분석과 답변이 가능합니다.
+        <GuideBadge color="green">멀티 참고</GuideBadge>로 여러 워크플로우를 동시에 참고할 수도 있습니다.
+      </p>
+      <Tip>참고 대상은 필수가 아닙니다. 선택하지 않아도 n8n 전반에 대한 자유로운 질문이 가능합니다.</Tip>
+
+      <H3>워크플로우 문서화 요청</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        참고 대상을 선택한 뒤 "이 워크플로우의 상세 문서를 작성해줘"라고 요청하면,
+        AI가 워크플로우의 목적, 처리 흐름, 노드별 상세 설명, 이슈, 확장 포인트까지 포함한
+        체계적인 문서를 생성합니다.
+      </p>
+
+      <CheckList
+        title="문서에 포함되는 내용:"
+        items={[
+          "워크플로우의 목적과 해결하는 문제",
+          "기대 효과 및 사용자가 얻는 가치",
+          "전체 처리 흐름 (단계별 요약)",
+          "노드별 역할, 설계 의도, 운영 팁",
+          "자주 발생하는 이슈와 해결법",
+          "확장 및 커스터마이징 포인트",
+        ]}
+      />
     </div>
   );
 }
@@ -807,8 +931,9 @@ function SectionHistory() {
 
       <H3>생성 기록이란?</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
-        AI 채팅으로 워크플로우를 생성할 때마다 기록이 자동으로 쌓입니다.
+        AI 생성으로 워크플로우를 생성할 때마다 기록이 자동으로 쌓입니다.
         최대 50개까지 보관되며, 이전에 만든 워크플로우를 다시 확인하거나 내용을 참고할 수 있습니다.
+        채팅 세션은 AI 생성과 AI 상담이 분리되어 별도로 관리됩니다.
       </p>
 
       <H3>기록 보는 방법</H3>
@@ -1112,9 +1237,10 @@ function SectionTips() {
       <H3>사이드바 기능 정리</H3>
       <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] divide-y divide-white/[0.05] my-8 overflow-hidden">
         {[
-          { icon: MessageSquare, label: "AI 채팅", desc: "워크플로우 생성·수정", color: "#6c63ff" },
+          { icon: Sparkles, label: "AI 생성", desc: "워크플로우 생성·수정", color: "#a78bfa" },
+          { icon: MessageSquare, label: "AI 상담", desc: "n8n 질문·분석·조언", color: "#22d3a0" },
           { icon: Workflow, label: "워크플로우", desc: "전체 목록 관리·실행·삭제", color: "#6c63ff" },
-          { icon: History, label: "히스토리", desc: "생성 기록 확인", color: "#6c63ff" },
+          { icon: History, label: "히스토리", desc: "생성 기록·채팅 세션 관리", color: "#6c63ff" },
           { icon: Settings, label: "설정", desc: "API 키·모델·크레덴셜·서비스 연결", color: "#6c63ff" },
           { icon: BookOpen, label: "사용자 가이드", desc: "기능 설명서 (지금 보고 있는 페이지)", color: "#6c63ff" },
           { icon: HelpCircle, label: "온보딩 다시 보기", desc: "초보자용 시작 가이드 팝업", color: "#a78bfa" },
@@ -1140,7 +1266,7 @@ function SectionTips() {
       <H3>자주 묻는 질문</H3>
       <div className="space-y-4 my-8">
         {[
-          { q: "워크플로우를 잘못 만들었어요. 되돌릴 수 있나요?", a: "네! AI 채팅에서 이전 버전의 워크플로우 메시지 아래 \"이 버전으로 되돌리기\" 버튼을 클릭하세요." },
+          { q: "워크플로우를 잘못 만들었어요. 되돌릴 수 있나요?", a: "네! AI 생성에서 이전 버전의 워크플로우 메시지 아래 \"이 버전으로 되돌리기\" 버튼을 클릭하세요." },
           { q: "n8n 연결이 안 돼요.", a: "설정에서 n8n URL과 API Key가 정확한지 확인하세요. 좌측 하단 상태 표시기가 \"n8n 연결됨\"인지 확인합니다." },
           { q: "OAuth2 서비스 (Gmail 등)는 어떻게 추가하나요?", a: "n8n 웹 UI에서 직접 등록한 후, Easy n8n의 \"워크플로우 스캔\"으로 감지하세요." },
           { q: "설정을 초기화하면 워크플로우도 삭제되나요?", a: "아니요. Easy n8n의 설정만 초기화됩니다. n8n에 배포된 워크플로우는 그대로 남습니다." },
@@ -1170,6 +1296,7 @@ const SECTION_COMPONENTS = {
   start:       SectionStart,
   settings:    SectionSettings,
   chat:        SectionChat,
+  consult:     SectionConsult,
   workflows:   SectionWorkflows,
   history:     SectionHistory,
   credentials: SectionCredentials,

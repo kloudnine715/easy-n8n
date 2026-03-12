@@ -101,3 +101,13 @@ export const streamChat = async (body) => {
     body: JSON.stringify(body),
   });
 };
+
+// Consult stream (advisory, no workflow generation)
+export const streamConsult = async (body) => {
+  await _ready;
+  return fetch(`${_resolvedBase}/stream/consult`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+};

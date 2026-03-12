@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { ToastContainer } from './ui/Toast';
 import {
   MessageSquare,
+  Sparkles,
   Workflow,
   History,
   Settings,
@@ -20,9 +21,19 @@ import { getHealth, waitForServer, waitForSettingsSync } from '../api/client';
 const nav = [
   {
     to: '/chat',
-    icon: MessageSquare,
-    label: 'AI 채팅',
+    icon: Sparkles,
+    label: 'AI 생성',
+    labelAccent: '생성',
+    accentColor: '#a78bfa',
     desc: '워크플로우 생성·수정',
+  },
+  {
+    to: '/consult',
+    icon: MessageSquare,
+    label: 'AI 상담',
+    labelAccent: '상담',
+    accentColor: '#22d3a0',
+    desc: 'n8n 질문·분석·조언',
   },
   {
     to: '/workflows',
@@ -114,7 +125,7 @@ export function Layout({ children }) {
           className="flex-1 px-4 pb-4 flex flex-col overflow-y-auto"
           style={{ paddingTop: 28, gap: 6 }}
         >
-          {nav.map(({ to, icon: Icon, label, desc }) => (
+          {nav.map(({ to, icon: Icon, label, labelAccent, accentColor, desc }) => (
             <NavLink
               key={to}
               to={to}
@@ -136,6 +147,7 @@ export function Layout({ children }) {
                         ? 'bg-[#6c63ff]/[0.25] text-[#a78bfa]'
                         : 'bg-white/[0.04] text-white/50 group-hover:bg-white/[0.08] group-hover:text-white/75',
                     )}
+                    style={isActive && accentColor ? { background: `${accentColor}20`, color: accentColor } : undefined}
                   >
                     <Icon size={19} strokeWidth={isActive ? 2.2 : 1.8} />
                   </div>
@@ -148,7 +160,9 @@ export function Layout({ children }) {
                           : 'text-white/75 group-hover:text-white/95',
                       )}
                     >
-                      {label}
+                      {labelAccent ? (
+                        <>AI <span style={{ color: accentColor, opacity: isActive ? 1 : 0.7 }}>{labelAccent}</span></>
+                      ) : label}
                     </div>
                     <div
                       className={cn(

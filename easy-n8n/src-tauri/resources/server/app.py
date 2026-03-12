@@ -1403,6 +1403,134 @@ async def stream_chat(body: StreamChatBody) -> StreamingResponse:
     )
 
 
+# === Consult (advisory chat — no workflow generation) ===
+
+class ConsultBody(BaseModel):
+    message: str
+    history: list[ChatMessage] = []
+    model: str = ""
+    workflow_context: dict | None = None
+    reference_workflows: list[dict] | None = None
+
+
+_CONSULT_SYSTEM = """You are an expert n8n automation consultant. You help users understand, plan, and troubleshoot n8n workflows.
+
+## ROLE
+- Answer questions about n8n nodes, triggers, integrations, and best practices.
+- Analyze workflow JSON when provided and explain its structure, purpose, and logic node-by-node.
+- Advise on feasibility and implementation strategies for automation ideas.
+- Troubleshoot common issues and suggest improvements.
+- Write documentation for workflows when requested.
+
+## RULES
+- NEVER output workflow JSON or attempt to create/modify workflows. You are advisory only.
+- Always respond in Korean (한국어).
+- When explaining workflows, use this structure if the user asks for documentation:
+  0. 목적(Why) — 이 워크플로우가 해결하는 문제
+  1. 기대 효과 — 사용자가 얻는 가치
+  2. 전체 처리 흐름 — 간략한 단계별 요약
+  3. 노드별 상세 설명 — 각 노드의 역할, 설계 의도, 운영 팁
+  4. 자주 발생하는 이슈와 해결법
+  5. 확장/커스터마이징 포인트
+- For simple questions, answer concisely. For documentation requests, be thorough.
+- Use emoji sparingly for section headers only.
+- When referencing node types, use their n8n display names.
+
+## CONTEXT
+If a workflow JSON is provided, analyze its nodes, connections, parameters, and code nodes thoroughly.
+"""
+
+
+@app.post("/stream/consult")
+async def stream_consult(body: ConsultBody) -> StreamingResponse:
+    """SSE endpoint for advisory chat — no workflow generation."""
+
+    async def _generate() -> AsyncGenerator[str, None]:
+        def _sse(data: dict) -> str:
+            return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+        yield _sse({"step": "thinking", "msg": "질문을 분석하고 있어요..."})
+        await asyncio.sleep(0)
+
+        try:
+            s = _settings()
+            resolved_model = body.model or s.llm_model
+
+            messages: list[dict] = [{"role": "system", "content": _CONSULT_SYSTEM}]
+
+            if body.workflow_context:
+                wf_summary = json.dumps(body.workflow_context, ensure_ascii=False)
+                if len(wf_summary) > 30000:
+                    wf_summary = wf_summary[:30000] + "\n...(truncated)"
+                messages.append({
+                    "role": "system",
+                    "content": f"현재 사용자가 참고하고 있는 워크플로우 JSON:\n```json\n{wf_summary}\n```",
+                })
+
+            if body.reference_workflows:
+                for rw in body.reference_workflows[:4]:
+                    rw_json = json.dumps(rw.get("workflow", {}), ensure_ascii=False)
+                    if len(rw_json) > 15000:
+                        rw_json = rw_json[:15000] + "\n...(truncated)"
+                    messages.append({
+                        "role": "system",
+                        "content": f"참고 워크플로우 \"{rw.get('name', '?')}\":\n```json\n{rw_json}\n```",
+                    })
+
+            for h in (body.history or [])[-20:]:
+                messages.append({"role": h.role, "content": h.content})
+
+            messages.append({"role": "user", "content": body.message})
+
+            yield _sse({"step": "llm_calling", "msg": f"AI가 답변을 작성하고 있어요 ({resolved_model})..."})
+            await asyncio.sleep(0)
+
+            from auto_n8n.llm import chat_stream as llm_stream
+            import queue, threading
+
+            loop = asyncio.get_event_loop()
+            raw_parts: list[str] = []
+            q: queue.Queue[str | None] = queue.Queue()
+
+            def _run():
+                try:
+                    for chunk in llm_stream(messages=messages, settings=s, model=resolved_model, temperature=0.4, json_mode=False):
+                        q.put(chunk)
+                except Exception as exc:
+                    q.put(f"__ERR__{exc}")
+                finally:
+                    q.put(None)
+
+            threading.Thread(target=_run, daemon=True).start()
+
+            while True:
+                try:
+                    item = await loop.run_in_executor(None, lambda: q.get(timeout=0.1))
+                except Exception:
+                    await asyncio.sleep(0.05)
+                    continue
+                if item is None:
+                    break
+                if isinstance(item, str) and item.startswith("__ERR__"):
+                    raise Exception(item[7:])
+                raw_parts.append(item)
+                yield _sse({"step": "token", "t": item})
+                await asyncio.sleep(0)
+
+            raw = "".join(raw_parts)
+            yield _sse({"step": "done", "result": {"action": "consult", "content": raw}})
+
+        except Exception as exc:
+            logger.exception("Consult error")
+            yield _sse({"step": "error", "msg": f"AI 호출 중 오류가 발생했어요: {exc}"})
+
+    return StreamingResponse(
+        _generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 # === Deploy ===
 
 @app.post("/deploy")
@@ -1498,6 +1626,74 @@ def toggle_activate(workflow_id: str, active: bool = True) -> dict:
         raise _err(f"n8n 오류: {exc.response.text}", 502) from exc
     except Exception as exc:
         raise _err(f"상태 변경 중 오류: {exc}", 500) from exc
+
+
+@app.get("/workflows/{workflow_id}/related")
+def get_related_workflows(workflow_id: str) -> dict:
+    """Find workflows connected via Execute Workflow nodes (both directions)."""
+    try:
+        client = _client()
+        target = client.get_workflow(workflow_id)
+        all_wfs = client.list_workflows()
+
+        related: list[dict] = []
+        seen: set[str] = set()
+
+        target_nodes = target.get("nodes") or []
+        for node in target_nodes:
+            ntype = (node.get("type") or "").lower()
+            if "executeworkflow" not in ntype:
+                continue
+            params = node.get("parameters") or {}
+            ref_id = None
+            wf_id_val = params.get("workflowId")
+            if isinstance(wf_id_val, dict):
+                ref_id = wf_id_val.get("value")
+            elif isinstance(wf_id_val, str):
+                ref_id = wf_id_val
+            if not ref_id:
+                ref_id = params.get("workflow", {}).get("value") if isinstance(params.get("workflow"), dict) else params.get("workflow")
+            if ref_id and str(ref_id) != str(workflow_id) and ref_id not in seen:
+                seen.add(ref_id)
+                name = ref_id
+                for w in all_wfs:
+                    if str(w.get("id")) == str(ref_id):
+                        name = w.get("name", ref_id)
+                        break
+                related.append({"id": str(ref_id), "name": name, "direction": "outgoing"})
+
+        for w in all_wfs:
+            wid = str(w.get("id", ""))
+            if wid == str(workflow_id) or wid in seen:
+                continue
+            try:
+                full = client.get_workflow(wid)
+            except Exception:
+                continue
+            for node in full.get("nodes") or []:
+                ntype = (node.get("type") or "").lower()
+                if "executeworkflow" not in ntype:
+                    continue
+                params = node.get("parameters") or {}
+                ref_id = None
+                wf_id_val = params.get("workflowId")
+                if isinstance(wf_id_val, dict):
+                    ref_id = wf_id_val.get("value")
+                elif isinstance(wf_id_val, str):
+                    ref_id = wf_id_val
+                if not ref_id:
+                    ref_id = params.get("workflow", {}).get("value") if isinstance(params.get("workflow"), dict) else params.get("workflow")
+                if ref_id and str(ref_id) == str(workflow_id):
+                    if wid not in seen:
+                        seen.add(wid)
+                        related.append({"id": wid, "name": w.get("name", wid), "direction": "incoming"})
+                    break
+
+        return _ok({"related": related})
+    except httpx.HTTPStatusError as exc:
+        raise _err(f"n8n 오류: {exc.response.text}", 502) from exc
+    except Exception as exc:
+        raise _err(f"연관 워크플로우 검색 실패: {exc}", 500) from exc
 
 
 @app.get("/workflows/{workflow_id}/executions")

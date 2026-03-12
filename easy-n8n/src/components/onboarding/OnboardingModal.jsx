@@ -183,8 +183,8 @@ function ChatIllust() {
     <div className="relative w-full flex items-center justify-center" style={{ height: 220 }}>
       <div className="w-[320px] rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/[0.06] bg-white/[0.02]">
-          <MessageSquare size={13} className="text-[#6c63ff]" />
-          <span className="text-[12px] text-white/50 font-medium">AI 채팅</span>
+          <Sparkles size={13} className="text-[#6c63ff]" />
+          <span className="text-[12px] text-white/50 font-medium">AI 생성</span>
         </div>
         <div className="p-4 space-y-3">
           <motion.div
@@ -313,7 +313,7 @@ const STEPS = [
     desc: '이제 Easy n8n으로 워크플로우 자동화를 시작할 수 있어요.\n아래 바로가기로 빠르게 시작해보세요.',
     shortcuts: [
       { icon: Settings, label: 'API 키 설정하기', to: '/settings' },
-      { icon: MessageSquare, label: '첫 워크플로우 만들기', to: '/chat' },
+      { icon: Sparkles, label: '첫 워크플로우 만들기', to: '/chat' },
       { icon: Rocket, label: '사용자 가이드', to: '/guide' },
     ],
   },

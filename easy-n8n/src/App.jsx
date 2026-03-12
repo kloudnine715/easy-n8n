@@ -45,7 +45,8 @@ export default function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<Navigate to="/chat" replace />} />
-          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/chat" element={<ChatPage mode="build" />} />
+          <Route path="/consult" element={<ChatPage mode="consult" />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />

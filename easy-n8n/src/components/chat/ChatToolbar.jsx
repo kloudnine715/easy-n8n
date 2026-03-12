@@ -5,13 +5,14 @@ import {
   Bot,
   CloudUpload,
   Bug,
-  RotateCcw,
+  MessageSquarePlus,
   Layers,
   X,
   Pencil,
   ChevronDown,
   Search,
   Loader2,
+  MessageCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/Button';
@@ -116,7 +117,91 @@ function MultiWorkflowSelect({ workflows, selectedIds, onToggle }) {
   );
 }
 
+function SessionDropdown({ sessions, currentSessionId, onSwitch, onNewChat }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const current = sessions.find((s) => s.id === currentSessionId);
+  const others = sessions.filter((s) => s.id !== currentSessionId).slice(0, 15);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          'flex items-center gap-2 rounded-xl font-medium',
+          'bg-white/[0.03] border border-white/[0.08]',
+          'hover:bg-white/[0.06] hover:border-white/[0.15] transition-all',
+          'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
+          open && 'border-primary/40 bg-white/[0.06]',
+          'text-white/60',
+        )}
+        style={{ height: 36, paddingLeft: 12, paddingRight: 12, fontSize: 13, maxWidth: 200 }}
+      >
+        <MessageCircle size={13} className="text-[#6c63ff]/60 shrink-0" />
+        <span className="truncate">{current?.title || '새 채팅'}</span>
+        <ChevronDown
+          size={13}
+          className={cn('text-white/30 transition-transform duration-200 shrink-0', open && 'rotate-180')}
+        />
+      </button>
+
+      {open && (
+        <div
+          className={cn(
+            'absolute z-50 mt-1.5 rounded-xl overflow-hidden',
+            'bg-popover border border-white/[0.12]',
+            'shadow-[0_16px_48px_rgba(0,0,0,0.6)]',
+          )}
+          style={{ minWidth: 280, paddingTop: 4, paddingBottom: 4 }}
+        >
+          <button
+            type="button"
+            onClick={() => { onNewChat(); setOpen(false); }}
+            className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-[13px] text-[#a78bfa] hover:bg-[#6c63ff]/10 transition-colors"
+          >
+            <MessageSquarePlus size={14} />
+            <span className="font-medium">새 채팅</span>
+          </button>
+          <div className="border-t border-white/[0.06] mx-3 my-1" />
+          <div className="px-4 py-1.5 text-[11px] text-white/30 font-medium">최근 대화</div>
+          <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+            {others.length === 0 ? (
+              <div className="text-white/25 text-center py-3 text-[13px]">다른 대화가 없어요</div>
+            ) : (
+              others.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => { onSwitch(s.id); setOpen(false); }}
+                  className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-[13px] text-white/55 hover:bg-accent hover:text-white/80 transition-colors"
+                >
+                  <MessageCircle size={13} className="text-white/25 shrink-0" />
+                  <span className="truncate flex-1">{s.title}</span>
+                  {s.messageCount > 0 && (
+                    <span className="text-[11px] text-white/20 shrink-0">{s.messageCount}</span>
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ChatToolbar({
+  mode = 'build',
   onNewWorkflow,
   onImportFile,
   selectedWfId,
@@ -136,36 +221,46 @@ export function ChatToolbar({
   editingWorkflow,
   onAutoDebug,
   debugging,
-  onReset,
+  onNewChat,
+  sessionTitle,
+  sessions,
+  currentSessionId,
+  onSwitchSession,
 }) {
+  const isConsult = mode === 'consult';
+
   return (
     <div className="border-b border-white/[0.06] bg-[var(--bg-surface)] shrink-0" style={{ marginTop: 6 }}>
       <div
         className="flex items-center gap-2 h-[60px]"
         style={{ paddingLeft: 24, paddingRight: 24 }}
       >
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={onNewWorkflow}
-          icon={<Plus size={14} />}
-        >
-          새 워크플로우
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={onImportFile}
-          icon={<FolderOpen size={14} />}
-        >
-          JSON 불러오기
-        </Button>
+        {!isConsult && (
+          <>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={onNewWorkflow}
+              icon={<Plus size={14} />}
+            >
+              새 워크플로우
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={onImportFile}
+              icon={<FolderOpen size={14} />}
+            >
+              JSON 불러오기
+            </Button>
 
-        <div
-          style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)', margin: '0 2px' }}
-        />
+            <div
+              style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)', margin: '0 2px' }}
+            />
+          </>
+        )}
 
-        <span className="text-[13px] font-medium text-white/50 shrink-0">수정 대상</span>
+        <span className="text-[13px] font-medium text-white/50 shrink-0">{isConsult ? '참고 대상' : '수정 대상'}</span>
         <Select
           value={selectedWfId}
           onChange={onSelectWorkflow}
@@ -199,7 +294,7 @@ export function ChatToolbar({
           style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)', margin: '0 2px' }}
         />
 
-        <span className="text-[13px] font-medium text-white/50 shrink-0">멀티 수정</span>
+        <span className="text-[13px] font-medium text-white/50 shrink-0">{isConsult ? '멀티 참고' : '멀티 수정'}</span>
         <MultiWorkflowSelect
           workflows={workflows}
           selectedIds={selectedWfIds}
@@ -220,31 +315,43 @@ export function ChatToolbar({
         />
 
         <div className="flex-1" />
+
+        <SessionDropdown
+          sessions={sessions || []}
+          currentSessionId={currentSessionId}
+          onSwitch={onSwitchSession}
+          onNewChat={onNewChat}
+        />
+
+        {!isConsult && (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={onDeploy}
+              disabled={deploying || !editingWorkflow}
+              icon={<CloudUpload size={14} />}
+            >
+              {deploying ? '반영 중...' : 'n8n 반영'}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={onAutoDebug}
+              disabled={debugging || !selectedWfId}
+              icon={<Bug size={14} />}
+            >
+              {debugging ? '디버깅 중...' : '자동 디버깅'}
+            </Button>
+          </>
+        )}
         <Button
           size="sm"
-          variant="secondary"
-          onClick={onDeploy}
-          disabled={deploying || !editingWorkflow}
-          icon={<CloudUpload size={14} />}
+          variant="accent"
+          onClick={onNewChat}
+          icon={<MessageSquarePlus size={14} />}
         >
-          {deploying ? '반영 중...' : 'n8n 반영'}
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={onAutoDebug}
-          disabled={debugging || !selectedWfId}
-          icon={<Bug size={14} />}
-        >
-          {debugging ? '디버깅 중...' : '자동 디버깅'}
-        </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          onClick={onReset}
-          icon={<RotateCcw size={14} />}
-        >
-          초기화
+          새 채팅
         </Button>
       </div>
 
