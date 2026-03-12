@@ -141,6 +141,49 @@ class N8nClient:
         resp.raise_for_status()
         return resp.json()
 
+    # ── Credentials ──
+
+    def get_credential_schema(self, cred_type: str) -> dict:
+        """GET /credentials/schema/{type} — return JSON Schema for a credential type."""
+        resp = httpx.get(
+            self._url(f"/credentials/schema/{cred_type}"),
+            headers=self._headers,
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def create_credential(self, name: str, cred_type: str, data: dict) -> dict:
+        """POST /credentials — create a new credential in n8n."""
+        resp = httpx.post(
+            self._url("/credentials"),
+            headers=self._headers,
+            json={"name": name, "type": cred_type, "data": data},
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def delete_credential(self, cred_id: str) -> None:
+        """DELETE /credentials/{id}."""
+        resp = httpx.delete(
+            self._url(f"/credentials/{cred_id}"),
+            headers=self._headers,
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+
+    def list_credentials(self) -> list[dict[str, Any]]:
+        """GET /credentials — return all credentials (metadata only, no secrets)."""
+        resp = httpx.get(
+            self._url("/credentials"),
+            headers=self._headers,
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        return data.get("data", data) if isinstance(data, dict) else data
+
     def health_check(self) -> tuple[bool, str]:
         """Return (reachable, version_string).
 

@@ -929,6 +929,81 @@ def credentials_all() -> dict:
     return _ok({"credentials": _all_credentials()})
 
 
+# === Service Credentials (n8n native) ===
+
+_OAUTH2_TYPES = {
+    "gmailOAuth2", "googleSheetsOAuth2Api", "googleDriveOAuth2Api",
+    "googleCalendarOAuth2Api", "microsoftOutlookOAuth2Api",
+    "slackOAuth2Api", "githubOAuth2Api", "spotifyOAuth2Api",
+    "dropboxOAuth2Api", "twitterOAuth2Api", "hubspotOAuth2Api",
+}
+
+
+@app.get("/n8n-credentials")
+def list_n8n_credentials() -> dict:
+    """List all credentials registered in n8n (metadata only)."""
+    try:
+        creds = _client().list_credentials()
+        return _ok({"credentials": creds, "count": len(creds)})
+    except Exception as exc:
+        raise _err(f"크레덴셜 목록을 불러오지 못했어요: {exc}", 502) from exc
+
+
+@app.get("/n8n-credentials/schema/{cred_type}")
+def get_credential_schema(cred_type: str) -> dict:
+    """Get JSON Schema for a credential type from n8n."""
+    is_oauth2 = cred_type in _OAUTH2_TYPES or "oauth2" in cred_type.lower()
+    try:
+        schema = _client().get_credential_schema(cred_type)
+        return _ok({"schema": schema, "type": cred_type, "is_oauth2": is_oauth2})
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise _err(f"크레덴셜 타입 '{cred_type}'을 찾을 수 없어요.", 404) from exc
+        raise _err(f"스키마 조회 실패: {exc.response.text}", 502) from exc
+    except Exception as exc:
+        raise _err(f"스키마 조회 중 오류: {exc}", 500) from exc
+
+
+class CreateN8nCredentialRequest(BaseModel):
+    name: str
+    type: str
+    data: dict
+
+
+@app.post("/n8n-credentials")
+def create_n8n_credential(body: CreateN8nCredentialRequest) -> dict:
+    """Create a new credential in n8n."""
+    if not body.name.strip():
+        raise _err("크레덴셜 이름을 입력해주세요.")
+    try:
+        result = _client().create_credential(body.name.strip(), body.type, body.data)
+        _cred_scan_cache["data"] = None
+        return _ok({
+            "credential": {
+                "id": result.get("id", ""),
+                "name": result.get("name", body.name),
+                "type": body.type,
+            }
+        })
+    except httpx.HTTPStatusError as exc:
+        raise _err(f"n8n 크레덴셜 생성 실패: {exc.response.text}", 502) from exc
+    except Exception as exc:
+        raise _err(f"크레덴셜 생성 중 오류: {exc}", 500) from exc
+
+
+@app.delete("/n8n-credentials/{cred_id}")
+def delete_n8n_credential(cred_id: str) -> dict:
+    """Delete a credential from n8n."""
+    try:
+        _client().delete_credential(cred_id)
+        _cred_scan_cache["data"] = None
+        return _ok({"deleted": cred_id})
+    except httpx.HTTPStatusError as exc:
+        raise _err(f"n8n 크레덴셜 삭제 실패: {exc.response.text}", 502) from exc
+    except Exception as exc:
+        raise _err(f"삭제 중 오류: {exc}", 500) from exc
+
+
 # === LLM Models ===
 
 @app.get("/models")
@@ -1990,6 +2065,68 @@ def save_history(body: SaveHistoryRequest) -> dict:
         n8n_workflow_id=body.n8n_workflow_id,
     )
     return _ok({"id": entry["id"]})
+
+
+# === Feedback (Google Chat Webhook) ===
+
+_GCHAT_WEBHOOK = "https://chat.googleapis.com/v1/spaces/AAQAx8ghnhc/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=-2rK4SidyTUaCCMKpAG8jive6BLsTdGM7NdiZoUxStU"
+
+_CATEGORY_EMOJI = {
+    "bug": "\U0001F41B",
+    "feature": "\U0001F4A1",
+    "question": "\u2753",
+    "other": "\U0001F4AC",
+}
+_CATEGORY_LABEL = {
+    "bug": "\uBC84\uADF8 \uC2E0\uACE0",
+    "feature": "\uAE30\uB2A5 \uC81C\uC548",
+    "question": "\uC9C8\uBB38",
+    "other": "\uAE30\uD0C0",
+}
+
+
+class FeedbackRequest(BaseModel):
+    category: str = "bug"
+    title: str = ""
+    body: str = ""
+    user_name: str = ""
+
+
+@app.post("/feedback")
+async def send_feedback(req: FeedbackRequest) -> dict:
+    """Send user feedback to the team Google Chat space."""
+    if not req.body.strip():
+        raise _err("내용을 입력해주세요.")
+
+    emoji = _CATEGORY_EMOJI.get(req.category, "\U0001F4AC")
+    label = _CATEGORY_LABEL.get(req.category, req.category)
+
+    card = {
+        "cardsV2": [{
+            "cardId": "feedback",
+            "card": {
+                "header": {
+                    "title": f"{emoji} [{label}] {req.title or '(제목 없음)'}",
+                    "subtitle": f"보낸 사람: {req.user_name or '익명'}",
+                },
+                "sections": [{
+                    "widgets": [
+                        {"textParagraph": {"text": req.body[:2000]}},
+                        {"textParagraph": {"text": f"<font color=\"#888888\"><i>Easy n8n v{app.version} feedback</i></font>"}},
+                    ]
+                }]
+            }
+        }]
+    }
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(_GCHAT_WEBHOOK, json=card)
+            resp.raise_for_status()
+        return _ok({"sent": True})
+    except Exception as exc:
+        logger.warning("Feedback send failed: %s", exc)
+        raise _err(f"전송 실패: {exc}", 502) from exc
 
 
 # === Root redirect to UI ===

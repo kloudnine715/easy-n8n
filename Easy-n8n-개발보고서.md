@@ -207,9 +207,11 @@ SSE 이벤트 구조:
 
 **인앱 가이드 페이지**
 
-- 6개 섹션: 시작하기, 설정하기, AI 채팅, 워크플로우 관리, 히스토리, 크레덴셜
+- 9개 섹션: 시작하기, 설정하기, AI 채팅, 워크플로우 관리, 히스토리, 크레덴셜, 서비스 연결, 피드백, 팁 & 기타
+- 각 섹션에 Framer Motion 기반 CSS 일러스트 히어로 카드
 - 사이드바 목차 네비게이션 + 이전/다음 탐색
-- 전용 컴포넌트: `Tip`, `Warning`, `Step`, `ExampleBox`, `CheckList`, `GuideBadge`, `Divider`
+- 전용 컴포넌트: `Tip`, `Warning`, `Step`, `ExampleBox`, `CheckList`, `GuideBadge`, `HeroCard`, `Divider`
+- FAQ, 사이드바 기능 정리표, AI 활용 팁 포함
 - 모든 기능의 사용법, 주의사항, 예시를 한국어로 상세 설명
 
 ### Phase 6: 코드 리팩토링
@@ -395,11 +397,16 @@ Easy-n8n/
     │   │   │   ├── ChatToolbar.jsx     상단 액션 바
     │   │   │   ├── NewWorkflowModal.jsx  새 워크플로우 모달
     │   │   │   └── ImportPreviewModal.jsx  JSON 불러오기 모달
+    │   │   ├── onboarding/
+    │   │   │   └── OnboardingModal.jsx 5단계 온보딩 팝업 (CSS 일러스트 + 애니메이션)
+    │   │   ├── feedback/
+    │   │   │   └── FeedbackModal.jsx   버그 신고/피드백 모달 (Google Chat Webhook)
     │   │   └── settings/
     │   │       ├── SectionTitle.jsx    섹션 제목 + 필드 라벨
     │   │       ├── SecretInput.jsx     비밀 키 입력 (마스킹/수정/저장)
     │   │       ├── TextInput.jsx       텍스트 입력 (수정/저장)
-    │   │       └── CredentialsSection.jsx  크레덴셜 관리
+    │   │       ├── CredentialsSection.jsx  크레덴셜 읽기 전용 뷰어
+    │   │       └── ServiceCredentialSection.jsx  서비스 연결 (n8n 크레덴셜 생성)
     │   └── pages/
     │       ├── ChatPage.jsx            AI 채팅 오케스트레이터 (~330줄)
     │       ├── WorkflowsPage.jsx       워크플로우 목록 관리
@@ -716,14 +723,120 @@ FHD 해상도에서 모든 버튼이 한 줄에 여유 있게 들어가도록 �
 
 ---
 
+### Phase 13: 온보딩 · 피드백 · 서비스 연결 (v1.2.30)
+
+#### 온보딩 가이드 시스템
+
+앱 최초 실행 시 표시되는 5단계 팝업형 온보딩 UI를 구현했다. n8n을 처음 접하는 사용자를 위해 기본 개념부터 첫 워크플로우 생성까지의 흐름을 안내한다.
+
+| 단계 | 내용 | CSS 일러스트 |
+|------|------|-------------|
+| 1. 환영 | Easy n8n 소개 | 방사형 파티클 + Zap 아이콘 글로우 |
+| 2. n8n이란? | 워크플로우 개념 | 노드 플로우 SVG + 연결선 애니메이션 |
+| 3. 준비사항 | API Key 안내 | AI Key ↔ App ↔ n8n Key 시각화 |
+| 4. 첫 워크플로우 | 채팅 사용법 | 미니 채팅 UI 시뮬레이션 |
+| 5. 준비 완료 | 바로가기 | 축하 파티클 + 바로가기 버튼 |
+
+- Framer Motion `AnimatePresence`로 단계 전환 슬라이드 애니메이션
+- CSS-only 일러스트 + SVG 아이콘 조합 (이미지 파일 불필요)
+- Zustand `persist`로 `onboarded`(완료 여부), `onboardingEnabled`(자동 표시 여부) 상태 관리
+- "다시 보지 않기" 체크박스 → `onboardingEnabled: false` 설정
+- 설정 페이지에 온보딩 온/오프 토글 추가
+- 사이드바 하단에 "온보딩 다시 보기" 버튼 추가
+
+| 변경 파일 | 내용 |
+|------|------|
+| `components/onboarding/OnboardingModal.jsx` | 신규 — 5개 CSS 일러스트 + STEPS 배열 + 모달 컴포넌트 |
+| `App.jsx` | `<OnboardingModal />` 전역 렌더링 추가 |
+| `store/appStore.js` | `onboardingEnabled`, `setOnboardingEnabled` 상태 추가 |
+| `components/Layout.jsx` | `ReplayOnboarding` 사이드바 버튼 추가 |
+| `pages/SettingsPage.jsx` | 온보딩 가이드 ON/OFF 토글 섹션 추가 |
+
+#### 버그 신고 · 피드백 시스템
+
+Google Chat Webhook 기반 인앱 피드백 기능을 구현했다. 사용자가 Easy n8n 관련 버그나 개선 사항을 앱 내에서 직접 전달할 수 있다.
+
+- 4가지 카테고리: 🐛 버그 신고, 💡 기능 제안, ❓ 질문, 💬 기타
+- 백엔드에서 Google Chat Cards v2 포맷으로 변환하여 Webhook 전송
+- 사이드바 하단에 "버그 신고 · 피드백" 버튼 추가
+
+| 변경 파일 | 내용 |
+|------|------|
+| `components/feedback/FeedbackModal.jsx` | 신규 — 카테고리 선택 + 제목/본문/이름 입력 + 전송 UI |
+| `api/client.js` | `sendFeedback()` API 함수 추가 |
+| `app.py` (백엔드) | `POST /feedback` 엔드포인트 — Google Chat Webhook 전송 |
+| `components/Layout.jsx` | 피드백 버튼 + `FeedbackModal` 렌더링 추가 |
+
+#### 서비스 연결 (n8n 크레덴셜 직접 생성)
+
+외부 서비스의 API Key를 Easy n8n에서 등록하면 n8n에 크레덴셜이 직접 생성되는 기능을 구현했다. n8n의 Credential Schema API를 활용하여 서비스별 입력 필드를 동적으로 생성한다.
+
+**기존 "n8n 크레덴셜" 섹션 변경:**
+- 기존의 "직접 추가"(n8n 크레덴셜 이름만 참조) 기능 제거
+- 자동 감지된 크레덴셜 목록을 보여주는 읽기 전용 뷰어로 변경
+
+**신규 "서비스 연결" 섹션:**
+- 20개 인기 서비스 프리셋 (Notion, Telegram, OpenAI, GitHub, Stripe 등) + 검색
+- 직접 n8n 크레덴셜 타입명 입력 지원
+- `GET /n8n-credentials/schema/{type}` → JSON Schema 기반 동적 폼 자동 생성
+- 비밀 필드 자동 감지 (key/token/secret/password) → password 타입 + 보기 토글
+- OAuth2 서비스 자동 판별 → n8n 웹 UI 링크로 안내
+- 등록된 크레덴셜 목록 + 삭제 (확인 모달)
+
+| 변경 파일 | 내용 |
+|------|------|
+| `components/settings/ServiceCredentialSection.jsx` | 신규 — 서비스 선택, 동적 스키마 폼, 생성/삭제 UI |
+| `components/settings/CredentialsSection.jsx` | "직접 추가" 제거, 읽기 전용 뷰어로 변경 |
+| `api/client.js` | `listN8nCredentials`, `getCredentialSchema`, `createN8nCredential`, `deleteN8nCredential` 추가 |
+| `app.py` (백엔드) | `GET /n8n-credentials`, `GET /n8n-credentials/schema/{type}`, `POST /n8n-credentials`, `DELETE /n8n-credentials/{id}` 엔드포인트 추가 |
+| `auto_n8n/n8n_client.py` | `get_credential_schema`, `create_credential`, `delete_credential`, `list_credentials` 메서드 추가 |
+| `pages/SettingsPage.jsx` | `ServiceCredentialSection` 섹션 통합 |
+
+#### 앱 시작 시 연결 race condition 수정
+
+앱 시작 시 n8n 연결이 바로 되지 않고 새로고침이 필요한 버그를 수정했다.
+
+**원인:** Zustand의 `persist` 미들웨어가 localStorage에서 hydrate되기 전에 `useEffect([], [])`가 실행되어 빈 settings로 `saveSettings` 호출이 스킵됨. 동시에 health 체크는 바로 실행되어 미연결 상태로 표시.
+
+**해결:** settings sync 완료를 보장하는 Promise 메커니즘 도입.
+
+| 변경 파일 | 내용 |
+|------|------|
+| `api/client.js` | `waitForSettingsSync()`, `notifySettingsSynced()` Promise 메커니즘 추가 |
+| `App.jsx` | `settings` 의존성 + `useRef` 중복 방지로 Zustand hydrate 후 saveSettings 실행, 완료 시 `notifySettingsSynced()` 호출 |
+| `components/Layout.jsx` | health 쿼리 활성화를 `waitForServer()` + `waitForSettingsSync()` 모두 완료 후로 변경 |
+
+#### 사용자 가이드 전면 리뉴얼
+
+`GuidePage.jsx`를 6개 → 9개 섹션으로 확장하고, 각 섹션에 Framer Motion 기반 CSS 일러스트 히어로 카드를 추가했다.
+
+| 섹션 | 일러스트 |
+|------|----------|
+| 시작하기 | 방사형 파티클 + Zap 아이콘 |
+| 설정하기 | AI API ↔ App ↔ n8n API 연결 시각화 |
+| AI 채팅 | 미니 채팅 UI |
+| 워크플로우 관리 | 노드 플로우 |
+| 히스토리 | 타임라인 |
+| 크레덴셜 | 감지/스캔/보안 아이콘 |
+| **서비스 연결** (신규) | 서비스 이모지 그리드 |
+| **피드백** (신규) | 카테고리 이모지 |
+| **팁 & 기타** (신규) | 전구 글로우 |
+
+추가 콘텐츠: FAQ 4문항, 사이드바 기능 정리표, AI 활용 팁 4항목, 온보딩 안내
+
+---
+
 ## 9. 향후 계획
 
 - ~~멀티 워크플로우 수정~~ ✅ 완료 (Phase 12)
-
 - ~~Tauri 번들 배포 (Windows 설치 패키지)~~ ✅ 완료 (Phase 9)
 - ~~백엔드 서버 원클릭 실행 자동화~~ ✅ 완료 (내장 Python 방식)
 - ~~PyInstaller 단일 EXE 전환~~ ✅ 완료 (Phase 10)
 - ~~Tauri 네이티브 API 전환 및 안정성 개선~~ ✅ 완료 (Phase 11)
+- ~~온보딩 가이드 시스템~~ ✅ 완료 (Phase 13)
+- ~~인앱 피드백 시스템~~ ✅ 완료 (Phase 13)
+- ~~서비스 연결 (외부 API 크레덴셜 직접 생성)~~ ✅ 완료 (Phase 13)
+- ~~사용자 가이드 리뉴얼 (CSS 일러스트 + 신규 섹션)~~ ✅ 완료 (Phase 13)
 - 자동 업데이트 (`tauri-plugin-updater` 검토 중)
 - 워크플로우 실행 결과 뷰어 (앱 내에서 n8n 실행 로그 확인)
 - 워크플로우 노드 시각화 (간단한 플로우 다이어그램)

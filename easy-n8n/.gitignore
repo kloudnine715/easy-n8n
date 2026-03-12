@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# PyInstaller
+src-tauri/resources/server/build/
+src-tauri/resources/server/server.spec
+src-tauri/resources/server.exe
+
+# Tauri build output
+src-tauri/target/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -9,6 +9,7 @@ import {
   Bot,
   AlertTriangle,
   Server,
+  BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '../store/toastStore';
@@ -27,6 +28,7 @@ import { SectionTitle, FieldLabel } from '../components/settings/SectionTitle';
 import { SecretInput } from '../components/settings/SecretInput';
 import { TextInput } from '../components/settings/TextInput';
 import { CredentialsSection } from '../components/settings/CredentialsSection';
+import { ServiceCredentialSection } from '../components/settings/ServiceCredentialSection';
 
 const GATEWAYS = [
   { label: '공개 (권장)', value: 'https://ai-gateway.neowiz.com/v1' },
@@ -35,7 +37,7 @@ const GATEWAYS = [
 ];
 
 export default function SettingsPage() {
-  const { settings, setSettings, resetSettingsStore } = useAppStore();
+  const { settings, setSettings, resetSettingsStore, onboardingEnabled, setOnboardingEnabled, setOnboarded } = useAppStore();
   const [form, setForm] = useState({ ...settings });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -431,6 +433,53 @@ export default function SettingsPage() {
 
           {/* ━━ Credentials ━━ */}
           <CredentialsSection />
+
+          {/* ━━ Service Connections ━━ */}
+          <ServiceCredentialSection />
+
+          {/* ━━ Onboarding ━━ */}
+          <section>
+            <SectionTitle>온보딩 가이드</SectionTitle>
+            <Card padding={false} className="px-7 py-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-5">
+                  <div className="w-10 h-10 rounded-xl bg-[#6c63ff]/10 flex items-center justify-center shrink-0">
+                    <BookOpen size={17} className="text-[#a78bfa]/70" />
+                  </div>
+                  <div>
+                    <div className="text-[15px] font-semibold text-white/75">
+                      앱 시작 시 온보딩 표시
+                    </div>
+                    <div className="text-[14px] text-white/50" style={{ marginTop: 4 }}>
+                      {onboardingEnabled
+                        ? '처음 사용하는 분을 위한 가이드가 앱 시작 시 표시됩니다'
+                        : '온보딩 가이드가 비활성화되어 있습니다'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    const next = !onboardingEnabled;
+                    setOnboardingEnabled(next);
+                    if (next) setOnboarded(false);
+                  }}
+                  className={cn(
+                    'relative w-12 h-7 rounded-full transition-all duration-200 cursor-pointer shrink-0',
+                    onboardingEnabled
+                      ? 'bg-[#6c63ff]'
+                      : 'bg-white/[0.1]',
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'absolute top-0.5 w-6 h-6 rounded-full bg-white shadow-md transition-all duration-200',
+                      onboardingEnabled ? 'left-[22px]' : 'left-0.5',
+                    )}
+                  />
+                </button>
+              </div>
+            </Card>
+          </section>
 
           {/* ━━ Danger Zone ━━ */}
           <section>

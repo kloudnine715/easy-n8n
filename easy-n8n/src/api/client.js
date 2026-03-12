@@ -29,6 +29,11 @@ const _ready = _resolvedBase
 export const waitForServer = () => _ready;
 export const getApiBase = () => _resolvedBase || `http://127.0.0.1:${DEFAULT_PORT}`;
 
+let _settingsSyncResolve;
+const _settingsSyncPromise = new Promise((r) => { _settingsSyncResolve = r; });
+export const waitForSettingsSync = () => _settingsSyncPromise;
+export const notifySettingsSynced = () => _settingsSyncResolve?.();
+
 export const api = axios.create({ timeout: 30_000 });
 
 api.interceptors.request.use(async (config) => {
@@ -67,6 +72,12 @@ export const addManualCredential = (cred) => api.post("/credentials/manual", cre
 export const deleteManualCredential = (type, name) =>
   api.delete("/credentials/manual", { params: { type, name } });
 
+// n8n Native Credentials (service connections)
+export const listN8nCredentials = () => api.get("/n8n-credentials");
+export const getCredentialSchema = (type) => api.get(`/n8n-credentials/schema/${type}`);
+export const createN8nCredential = (data) => api.post("/n8n-credentials", data);
+export const deleteN8nCredential = (id) => api.delete(`/n8n-credentials/${id}`);
+
 // Settings
 export const getHealth = () => api.get("/health");
 export const saveSettings = (data) => api.put("/settings", data);
@@ -77,6 +88,9 @@ export const getModels = () => api.get("/models");
 
 // Executions
 export const getExecution = (id) => api.get(`/executions/${id}`);
+
+// Feedback
+export const sendFeedback = (data) => api.post("/feedback", data);
 
 // Chat stream (returns native fetch for SSE)
 export const streamChat = async (body) => {

@@ -1,11 +1,16 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   Rocket, Settings, MessageSquare, Workflow, History,
   KeyRound, ChevronRight, Lightbulb, AlertTriangle, CheckCircle2,
   ArrowRight, RotateCcw, Play, Power, Trash2, Bot, RefreshCw,
   Search, Layers, CloudUpload, Bug, FolderOpen, X as XIcon,
+  Zap, Sparkles, GitBranch, Key, Link2, ExternalLink,
+  Plus, Shield, Eye, HelpCircle, BookOpen,
 } from "lucide-react";
+
+/* ── Section Navigation Config ── */
 
 const SECTIONS = [
   { id: "start",       icon: Rocket,        label: "시작하기" },
@@ -14,7 +19,12 @@ const SECTIONS = [
   { id: "workflows",   icon: Workflow,      label: "워크플로우 관리" },
   { id: "history",     icon: History,       label: "히스토리" },
   { id: "credentials", icon: KeyRound,      label: "크레덴셜" },
+  { id: "services",    icon: Link2,         label: "서비스 연결" },
+  { id: "feedback",    icon: Bug,           label: "피드백" },
+  { id: "tips",        icon: Lightbulb,     label: "팁 & 기타" },
 ];
+
+/* ── Reusable Components ── */
 
 function Tip({ children }) {
   return (
@@ -70,6 +80,7 @@ function GuideBadge({ children, color = "purple" }) {
     green:  "bg-[#22d3a0]/15 text-[#22d3a0] border-[#22d3a0]/25",
     red:    "bg-[#fb7185]/15 text-[#fb7185] border-[#fb7185]/25",
     yellow: "bg-[#fbbf24]/15 text-[#fbbf24] border-[#fbbf24]/25",
+    blue:   "bg-[#60a5fa]/15 text-[#60a5fa] border-[#60a5fa]/25",
   };
   return (
     <span className={cn("inline-flex items-center gap-1 text-[13px] font-semibold px-3 py-0.5 rounded-full border", colors[color])}>
@@ -114,24 +125,368 @@ function CheckList({ title, items }) {
   );
 }
 
-/* ====== Section: 시작하기 ====== */
+/* ── Section Hero Illustrations ── */
+
+function HeroCard({ children, gradient = "from-[#6c63ff]/[0.12] to-[#a78bfa]/[0.05]", borderColor = "border-[#6c63ff]/[0.2]" }) {
+  return (
+    <motion.div
+      className={cn("relative rounded-3xl border overflow-hidden mb-12", borderColor)}
+      style={{ background: `linear-gradient(135deg, var(--tw-gradient-stops))` }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+    >
+      <div className={cn("bg-gradient-to-br", gradient, "px-12 py-10")}>
+        {children}
+      </div>
+    </motion.div>
+  );
+}
+
+function StartIllust() {
+  return (
+    <div className="relative flex items-center justify-center" style={{ height: 160 }}>
+      <div className="absolute w-32 h-32 rounded-full bg-[#6c63ff]/[0.08] animate-pulse" />
+      <div className="absolute w-48 h-48 rounded-full border border-[#6c63ff]/[0.08]" />
+      <div className="absolute w-60 h-60 rounded-full border border-[#6c63ff]/[0.04]" />
+      <motion.div
+        className="relative w-16 h-16 rounded-[20px] bg-gradient-to-br from-[#6c63ff] to-[#a78bfa] flex items-center justify-center shadow-[0_0_50px_rgba(108,99,255,0.5)]"
+        initial={{ scale: 0.5, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.6, type: "spring", bounce: 0.4 }}
+      >
+        <Zap size={26} className="text-white" strokeWidth={2.5} />
+      </motion.div>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <motion.div
+          key={i}
+          className="absolute w-1.5 h-1.5 rounded-full bg-[#a78bfa]"
+          initial={{ opacity: 0 }}
+          animate={{
+            opacity: [0, 0.8, 0],
+            x: Math.cos((i * Math.PI * 2) / 6) * 70,
+            y: Math.sin((i * Math.PI * 2) / 6) * 70,
+          }}
+          transition={{ duration: 3, repeat: Infinity, delay: i * 0.4 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SettingsIllust() {
+  const items = [
+    { icon: Key, color: "#6c63ff", label: "AI API" },
+    { icon: Zap, color: "#a78bfa", label: "Easy n8n" },
+    { icon: Key, color: "#22d3a0", label: "n8n API" },
+  ];
+  return (
+    <div className="flex items-center justify-center gap-6" style={{ height: 120 }}>
+      {items.map((item, i) => (
+        <motion.div
+          key={i}
+          className="flex flex-col items-center gap-2"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.15 }}
+        >
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center"
+            style={{ background: `${item.color}15`, border: `1px solid ${item.color}30` }}
+          >
+            <item.icon size={22} style={{ color: item.color }} />
+          </div>
+          <span className="text-[12px] text-white/45 font-medium">{item.label}</span>
+        </motion.div>
+      ))}
+      {[0, 1].map((i) => (
+        <motion.div
+          key={`dot-${i}`}
+          className="absolute flex items-center gap-1"
+          style={{ left: `calc(50% + ${i === 0 ? -52 : 32}px)` }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+        >
+          {[0, 1, 2].map((j) => (
+            <motion.div
+              key={j}
+              className="w-1 h-1 rounded-full"
+              style={{ background: i === 0 ? "#6c63ff" : "#22d3a0" }}
+              animate={{ opacity: [0.3, 0.8, 0.3] }}
+              transition={{ duration: 1.5, repeat: Infinity, delay: j * 0.3 }}
+            />
+          ))}
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function ChatIllust() {
+  return (
+    <div className="flex items-center justify-center" style={{ height: 140 }}>
+      <div className="w-[300px] rounded-2xl border border-white/[0.08] bg-white/[0.02] overflow-hidden">
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-white/[0.06] bg-white/[0.02]">
+          <MessageSquare size={12} className="text-[#6c63ff]" />
+          <span className="text-[11px] text-white/45 font-medium">AI 채팅</span>
+        </div>
+        <div className="p-3 space-y-2.5">
+          <motion.div className="flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
+            <div className="bg-[#6c63ff]/15 border border-[#6c63ff]/20 rounded-xl rounded-tr-sm px-3 py-2 max-w-[80%]">
+              <span className="text-[12px] text-white/75">뉴스 요약 메일 보내줘</span>
+            </div>
+          </motion.div>
+          <motion.div className="flex justify-start" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+            <div className="bg-[#22d3a0]/[0.08] border border-[#22d3a0]/15 rounded-xl rounded-tl-sm px-3 py-2">
+              <div className="flex items-center gap-1.5">
+                <Zap size={10} className="text-[#22d3a0]" />
+                <span className="text-[11px] text-[#22d3a0]/80 font-medium">워크플로우 배포 완료!</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WorkflowIllust() {
+  const nodes = [
+    { color: "#f59e0b", icon: Zap, label: "시작" },
+    { color: "#6c63ff", icon: Sparkles, label: "처리" },
+    { color: "#22d3a0", icon: Rocket, label: "완료" },
+  ];
+  return (
+    <div className="flex items-center justify-center gap-4" style={{ height: 100 }}>
+      {nodes.map((n, i) => (
+        <motion.div
+          key={i}
+          className="flex items-center gap-4"
+          initial={{ opacity: 0, x: -10 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: i * 0.15 }}
+        >
+          <div className="flex flex-col items-center gap-1.5">
+            <div
+              className="w-11 h-11 rounded-xl flex items-center justify-center"
+              style={{ background: `${n.color}18`, border: `1px solid ${n.color}35` }}
+            >
+              <n.icon size={18} style={{ color: n.color }} />
+            </div>
+            <span className="text-[11px] text-white/40">{n.label}</span>
+          </div>
+          {i < nodes.length - 1 && (
+            <div className="flex items-center gap-1 -mt-5">
+              {[0, 1, 2].map((j) => (
+                <motion.div
+                  key={j}
+                  className="w-1 h-1 rounded-full bg-white/20"
+                  animate={{ opacity: [0.2, 0.7, 0.2] }}
+                  transition={{ duration: 1.2, repeat: Infinity, delay: j * 0.2 + i * 0.3 }}
+                />
+              ))}
+              <ChevronRight size={12} className="text-white/20" />
+            </div>
+          )}
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function HistoryIllust() {
+  return (
+    <div className="flex items-center justify-center" style={{ height: 100 }}>
+      <div className="flex items-center gap-5">
+        {[
+          { label: "오늘", opacity: 1, scale: 1 },
+          { label: "어제", opacity: 0.6, scale: 0.92 },
+          { label: "3일 전", opacity: 0.35, scale: 0.84 },
+        ].map((item, i) => (
+          <motion.div
+            key={i}
+            className="flex flex-col items-center gap-2"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: item.opacity, y: 0 }}
+            transition={{ delay: i * 0.12 }}
+            style={{ transform: `scale(${item.scale})` }}
+          >
+            <div className="w-14 h-10 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
+              <History size={14} className="text-[#a78bfa]" style={{ opacity: item.opacity }} />
+            </div>
+            <span className="text-[11px] text-white/40">{item.label}</span>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CredentialIllust() {
+  return (
+    <div className="flex items-center justify-center gap-3" style={{ height: 100 }}>
+      {[
+        { icon: Eye, color: "#6c63ff", label: "감지" },
+        { icon: RefreshCw, color: "#22d3a0", label: "스캔" },
+        { icon: Shield, color: "#f59e0b", label: "보안" },
+      ].map((item, i) => (
+        <motion.div
+          key={i}
+          className="flex flex-col items-center gap-2"
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: i * 0.12 }}
+        >
+          <div
+            className="w-12 h-12 rounded-xl flex items-center justify-center"
+            style={{ background: `${item.color}12`, border: `1px solid ${item.color}25` }}
+          >
+            <item.icon size={18} style={{ color: item.color }} />
+          </div>
+          <span className="text-[11px] text-white/40">{item.label}</span>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function ServiceIllust() {
+  const services = [
+    { emoji: "📝", label: "Notion" },
+    { emoji: "🤖", label: "OpenAI" },
+    { emoji: "✈️", label: "Telegram" },
+    { emoji: "🐙", label: "GitHub" },
+    { emoji: "💳", label: "Stripe" },
+  ];
+  return (
+    <div className="flex items-center justify-center gap-3" style={{ height: 100 }}>
+      {services.map((svc, i) => (
+        <motion.div
+          key={i}
+          className="flex flex-col items-center gap-1.5"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.08 }}
+        >
+          <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center">
+            <span className="text-[16px]">{svc.emoji}</span>
+          </div>
+          <span className="text-[10px] text-white/35">{svc.label}</span>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+function FeedbackIllust() {
+  return (
+    <div className="flex items-center justify-center" style={{ height: 100 }}>
+      <motion.div
+        className="flex items-center gap-5"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4 }}
+      >
+        <div className="w-14 h-14 rounded-2xl bg-[#f43f5e]/[0.1] border border-[#f43f5e]/20 flex items-center justify-center">
+          <Bug size={22} className="text-[#fb7185]" />
+        </div>
+        <div className="flex items-center gap-1">
+          {[0, 1, 2].map((j) => (
+            <motion.div
+              key={j}
+              className="w-1.5 h-1.5 rounded-full bg-[#fb7185]/40"
+              animate={{ opacity: [0.3, 1, 0.3] }}
+              transition={{ duration: 1.2, repeat: Infinity, delay: j * 0.25 }}
+            />
+          ))}
+        </div>
+        <div className="flex gap-2">
+          {["🐛", "💡", "❓", "💬"].map((e, i) => (
+            <motion.div
+              key={i}
+              className="w-10 h-10 rounded-lg bg-white/[0.03] border border-white/[0.06] flex items-center justify-center"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2 + i * 0.08 }}
+            >
+              <span className="text-[14px]">{e}</span>
+            </motion.div>
+          ))}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function TipsIllust() {
+  return (
+    <div className="flex items-center justify-center" style={{ height: 100 }}>
+      <motion.div
+        className="relative"
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.4 }}
+      >
+        <div className="absolute -inset-6 rounded-full bg-[#fbbf24]/[0.06] animate-pulse" />
+        <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#fbbf24]/20 to-[#f59e0b]/10 border border-[#fbbf24]/25 flex items-center justify-center">
+          <Lightbulb size={26} className="text-[#fbbf24]" />
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+
+/* ====================================================================== */
+/*  Section: 시작하기                                                       */
+/* ====================================================================== */
+
 function SectionStart() {
   return (
     <div>
-      <div className="rounded-3xl bg-gradient-to-br from-[#6c63ff]/[0.15] to-[#a78bfa]/[0.07] border border-[#6c63ff]/[0.25] px-12 py-12 mb-12 text-center">
-        <div style={{ fontSize: 56, lineHeight: 1, marginBottom: 20 }}>&#x1F680;</div>
-        <h1 className="text-[32px] font-extrabold text-white mb-4">Easy n8n에 오신 것을 환영합니다!</h1>
-        <p className="text-[18px] text-white/65 leading-[1.9]">
-          AI에게 말하듯 설명하면 n8n 워크플로우가 자동으로 만들어지는 도구입니다.<br />
+      <HeroCard>
+        <StartIllust />
+        <h1 className="text-[32px] font-extrabold text-white mb-4 text-center mt-4">
+          Easy n8n에 오신 것을 환영합니다!
+        </h1>
+        <p className="text-[18px] text-white/60 leading-[1.9] text-center max-w-lg mx-auto">
+          AI에게 말하듯 설명하면 n8n 워크플로우가 자동으로 만들어지는 도구입니다.
           코딩 없이, 자연어만으로 자동화를 시작해보세요.
         </p>
-      </div>
+      </HeroCard>
 
       <H2><Rocket size={24} className="text-[#a78bfa]" /> Easy n8n이란?</H2>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
         Easy n8n은 복잡한 n8n 워크플로우를 AI와 대화하듯 만들 수 있게 도와주는 앱입니다.
         n8n을 몰라도 괜찮습니다. 원하는 자동화를 글로 설명하면 AI가 알아서 만들어줍니다.
       </p>
+
+      <div className="grid grid-cols-3 gap-4 my-8">
+        {[
+          { icon: MessageSquare, color: "#6c63ff", title: "자연어로 요청", desc: "채팅으로 원하는 자동화를 설명하세요" },
+          { icon: Sparkles, color: "#a78bfa", title: "AI가 자동 생성", desc: "워크플로우를 자동으로 만들어줍니다" },
+          { icon: Zap, color: "#22d3a0", title: "n8n에 즉시 배포", desc: "생성 즉시 n8n에 배포되어 실행됩니다" },
+        ].map((item, i) => (
+          <motion.div
+            key={i}
+            className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-6 text-center"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+          >
+            <div
+              className="w-12 h-12 rounded-xl mx-auto mb-4 flex items-center justify-center"
+              style={{ background: `${item.color}15`, border: `1px solid ${item.color}28` }}
+            >
+              <item.icon size={20} style={{ color: item.color }} />
+            </div>
+            <div className="text-[16px] font-semibold text-white/80 mb-2">{item.title}</div>
+            <div className="text-[14px] text-white/45 leading-relaxed">{item.desc}</div>
+          </motion.div>
+        ))}
+      </div>
+
       <Tip>
         예: &ldquo;매일 아침 9시에 뉴스를 요약해서 Slack으로 보내줘&rdquo; — 이렇게 말하면 끝!
       </Tip>
@@ -154,10 +509,20 @@ function SectionStart() {
   );
 }
 
-/* ====== Section: 설정하기 ====== */
+
+/* ====================================================================== */
+/*  Section: 설정하기                                                       */
+/* ====================================================================== */
+
 function SectionSettings() {
   return (
     <div>
+      <HeroCard gradient="from-[#6c63ff]/[0.1] to-[#22d3a0]/[0.05]" borderColor="border-[#6c63ff]/[0.15]">
+        <SettingsIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">설정하기</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">AI API와 n8n 연결을 설정하세요</p>
+      </HeroCard>
+
       <H2><Settings size={24} className="text-[#a78bfa]" /> 설정하기</H2>
 
       <H3>AI 설정 — Gateway 주소</H3>
@@ -211,6 +576,20 @@ function SectionSettings() {
         <Step number="4">Easy n8n 설정 탭의 n8n API Key 입력란에 붙여넣기 후 저장</Step>
       </div>
 
+      <H3>온보딩 가이드 설정</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        설정 탭의 <GuideBadge><BookOpen size={12} className="inline" /> 온보딩 가이드</GuideBadge> 섹션에서
+        앱 시작 시 온보딩 팝업이 자동으로 표시되는지 여부를 제어할 수 있습니다.
+      </p>
+      <CheckList
+        title="온보딩 관련 동작:"
+        items={[
+          "토글 ON → 다음 앱 시작 시 온보딩 팝업이 자동으로 표시됩니다",
+          "토글 OFF → 앱 시작 시 온보딩이 표시되지 않습니다",
+          "사이드바 하단의 \"온보딩 다시 보기\" 버튼으로 언제든 수동으로 볼 수 있습니다",
+        ]}
+      />
+
       <Divider />
 
       <H3>모든 설정 초기화</H3>
@@ -223,10 +602,20 @@ function SectionSettings() {
   );
 }
 
-/* ====== Section: AI 채팅 ====== */
+
+/* ====================================================================== */
+/*  Section: AI 채팅                                                        */
+/* ====================================================================== */
+
 function SectionChat() {
   return (
     <div>
+      <HeroCard>
+        <ChatIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">AI 채팅</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">자연어로 워크플로우를 생성하고 수정하세요</p>
+      </HeroCard>
+
       <H2><MessageSquare size={24} className="text-[#a78bfa]" /> AI 채팅</H2>
 
       <H3>워크플로우 생성하기</H3>
@@ -345,10 +734,20 @@ function SectionChat() {
   );
 }
 
-/* ====== Section: 워크플로우 관리 ====== */
+
+/* ====================================================================== */
+/*  Section: 워크플로우 관리                                                  */
+/* ====================================================================== */
+
 function SectionWorkflows() {
   return (
     <div>
+      <HeroCard gradient="from-[#22d3a0]/[0.08] to-[#6c63ff]/[0.05]" borderColor="border-[#22d3a0]/[0.15]">
+        <WorkflowIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">워크플로우 관리</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">배포된 워크플로우를 확인하고 제어하세요</p>
+      </HeroCard>
+
       <H2><Workflow size={24} className="text-[#a78bfa]" /> 워크플로우 관리</H2>
 
       <H3>워크플로우 목록 확인</H3>
@@ -382,7 +781,7 @@ function SectionWorkflows() {
 
       <H3>워크플로우 삭제</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
-        워크플로우 행의 <GuideBadge color="red"><Trash2 size={12} className="inline" /> 삭제</GuideBadge> 버튼을 누르면 확인 모달이 뜨습니다.
+        워크플로우 행의 <GuideBadge color="red"><Trash2 size={12} className="inline" /> 삭제</GuideBadge> 버튼을 누르면 확인 모달이 뜹니다.
         확인 후 삭제하면 n8n에서 완전히 제거됩니다.
       </p>
       <Warning>삭제된 워크플로우는 복구할 수 없습니다. 신중하게 사용하세요.</Warning>
@@ -390,10 +789,20 @@ function SectionWorkflows() {
   );
 }
 
-/* ====== Section: 히스토리 ====== */
+
+/* ====================================================================== */
+/*  Section: 히스토리                                                       */
+/* ====================================================================== */
+
 function SectionHistory() {
   return (
     <div>
+      <HeroCard gradient="from-[#a78bfa]/[0.08] to-[#6c63ff]/[0.04]" borderColor="border-[#a78bfa]/[0.15]">
+        <HistoryIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">히스토리</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">AI가 만든 워크플로우 생성 기록을 확인하세요</p>
+      </HeroCard>
+
       <H2><History size={24} className="text-[#a78bfa]" /> 히스토리</H2>
 
       <H3>생성 기록이란?</H3>
@@ -416,20 +825,52 @@ function SectionHistory() {
   );
 }
 
-/* ====== Section: 크레덴셜 ====== */
+
+/* ====================================================================== */
+/*  Section: 크레덴셜                                                       */
+/* ====================================================================== */
+
 function SectionCredentials() {
   return (
     <div>
-      <H2><KeyRound size={24} className="text-[#a78bfa]" /> 크레덴셜</H2>
+      <HeroCard gradient="from-[#f59e0b]/[0.08] to-[#6c63ff]/[0.04]" borderColor="border-[#f59e0b]/[0.15]">
+        <CredentialIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">n8n 크레덴셜</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">n8n에 등록된 인증 정보를 자동으로 감지하고 관리하세요</p>
+      </HeroCard>
+
+      <H2><KeyRound size={24} className="text-[#a78bfa]" /> n8n 크레덴셜</H2>
 
       <H3>크레덴셜이란?</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
         크레덴셜은 Gmail, Slack, Google Sheets 등 외부 서비스에 접근하기 위한 인증 정보입니다.
         n8n에 등록된 크레덴셜 목록을 Easy n8n에 알려주면, AI가 워크플로우를 만들 때 자동으로 연결해줍니다.
       </p>
-      <Tip>실제 API 키나 비밀번호는 저장되지 않습니다. n8n에 등록된 크레덴셜의 <strong>이름과 종류</strong>만 참고합니다.</Tip>
 
-      <H3>크레덴셜 자동 감지</H3>
+      <div className="grid grid-cols-2 gap-4 my-8">
+        <div className="rounded-2xl bg-[#22d3a0]/[0.06] border border-[#22d3a0]/[0.15] px-6 py-5">
+          <div className="flex items-center gap-3 mb-3">
+            <Eye size={16} className="text-[#22d3a0]" />
+            <span className="text-[15px] font-semibold text-[#22d3a0]/80">읽기 전용 뷰어</span>
+          </div>
+          <p className="text-[14px] text-white/50 leading-relaxed">
+            n8n 크레덴셜 섹션은 워크플로우에서 감지된 크레덴셜 목록을 <strong className="text-white/65">보여주는 용도</strong>입니다.
+            직접 수정이나 삭제는 이 섹션에서 하지 않습니다.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[#6c63ff]/[0.06] border border-[#6c63ff]/[0.15] px-6 py-5">
+          <div className="flex items-center gap-3 mb-3">
+            <Plus size={16} className="text-[#a78bfa]" />
+            <span className="text-[15px] font-semibold text-[#a78bfa]/80">새 서비스 추가</span>
+          </div>
+          <p className="text-[14px] text-white/50 leading-relaxed">
+            새로운 서비스의 API Key를 등록하려면 아래의
+            <strong className="text-white/65"> "서비스 연결"</strong> 섹션을 이용하세요.
+          </p>
+        </div>
+      </div>
+
+      <H3>크레덴셜 자동 감지 (워크플로우 스캔)</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
         설정 탭 → n8n 크레덴셜 섹션의 <GuideBadge><RefreshCw size={12} className="inline" /> 워크플로우 스캔</GuideBadge> 버튼을 누르면
         n8n에 배포된 워크플로우들을 분석해서 사용 중인 크레덴셜을 자동으로 등록합니다.
@@ -440,38 +881,290 @@ function SectionCredentials() {
         <Step number="2"><GuideBadge>워크플로우 스캔</GuideBadge> 버튼을 클릭합니다.</Step>
         <Step number="3">감지된 크레덴셜이 목록에 <GuideBadge color="green">자동 감지</GuideBadge> 배지와 함께 나타납니다.</Step>
       </div>
+      <Tip>스캔은 현재 n8n에 배포된 워크플로우에서 참조하는 크레덴셜만 감지합니다. 아직 사용하지 않은 크레덴셜은 "서비스 연결"에서 직접 추가하세요.</Tip>
+    </div>
+  );
+}
 
-      <H3>크레덴셜 직접 추가</H3>
+
+/* ====================================================================== */
+/*  Section: 서비스 연결 (NEW)                                               */
+/* ====================================================================== */
+
+function SectionServices() {
+  return (
+    <div>
+      <HeroCard gradient="from-[#22d3a0]/[0.1] to-[#6c63ff]/[0.06]" borderColor="border-[#22d3a0]/[0.18]">
+        <ServiceIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">서비스 연결</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">외부 서비스의 API Key를 등록하고 n8n 크레덴셜을 직접 생성하세요</p>
+      </HeroCard>
+
+      <H2><Link2 size={24} className="text-[#22d3a0]" /> 서비스 연결이란?</H2>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
-        아직 워크플로우에서 사용하지 않지만 미리 등록해두고 싶을 때 사용합니다.
-        크레덴셜 목록 아래의 <GuideBadge>+ 직접 추가</GuideBadge> 버튼을 클릭하세요.
+        Notion, Telegram, OpenAI 등 외부 서비스의 API Key를 Easy n8n에서 직접 등록하면,
+        n8n에 크레덴셜이 바로 생성됩니다. AI가 워크플로우를 만들 때 이 크레덴셜을 자동으로 사용합니다.
       </p>
-      <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] px-7 py-6 my-8">
-        <p className="text-[16px] text-white/75 font-semibold mb-4">입력 항목</p>
-        <div className="space-y-4">
+
+      <div className="rounded-2xl bg-gradient-to-r from-[#22d3a0]/[0.06] to-[#6c63ff]/[0.04] border border-[#22d3a0]/[0.12] px-7 py-6 my-8">
+        <p className="text-[16px] font-semibold text-white/75 mb-4">서비스 연결 흐름</p>
+        <div className="flex items-center gap-4 flex-wrap">
           {[
-            ["종류", "Gmail, Slack 등 서비스 종류 선택"],
-            ["이름", "n8n → Credentials 화면에서 보이는 이름을 그대로 입력"],
-          ].map(([label, desc]) => (
-            <div key={label} className="flex items-start gap-3">
-              <ArrowRight size={15} className="text-[#6c63ff]/60 shrink-0 mt-1" />
-              <span className="text-[16px] text-white/72 leading-[1.9]">
-                <strong className="text-white/85">{label}</strong>: {desc}
-              </span>
+            { step: "1", label: "서비스 선택", desc: "목록에서 고르거나 직접 입력" },
+            { step: "2", label: "API Key 입력", desc: "스키마에 따라 자동 생성된 폼" },
+            { step: "3", label: "n8n에 등록", desc: "즉시 크레덴셜로 생성" },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center gap-3">
+              {i > 0 && <ChevronRight size={14} className="text-white/20 shrink-0" />}
+              <div className="rounded-xl bg-white/[0.03] border border-white/[0.07] px-5 py-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-6 h-6 rounded-full bg-[#22d3a0]/20 border border-[#22d3a0]/35 flex items-center justify-center text-[12px] font-bold text-[#22d3a0]">{item.step}</span>
+                  <span className="text-[14px] font-semibold text-white/75">{item.label}</span>
+                </div>
+                <span className="text-[13px] text-white/40">{item.desc}</span>
+              </div>
             </div>
           ))}
         </div>
       </div>
-      <Warning>이름을 n8n에 등록된 것과 다르게 입력하면 AI가 워크플로우 생성 시 연결에 실패할 수 있습니다. 정확히 입력해주세요.</Warning>
+
+      <H3>서비스 크레덴셜 추가하기</H3>
+      <Step number="1">
+        설정 탭 → <GuideBadge color="green"><Plus size={12} className="inline" /> 서비스 크레덴셜 추가</GuideBadge> 버튼을 클릭합니다.
+      </Step>
+      <Step number="2">
+        목록에서 연결할 서비스를 선택합니다. <strong className="text-white">검색</strong>으로 빠르게 찾거나, 목록에 없으면 <strong className="text-white">직접 입력</strong>란에 n8n 크레덴셜 타입명을 입력합니다.
+      </Step>
+      <Step number="3">
+        서비스 선택 후 자동으로 생성된 폼에 <strong className="text-white">API Key</strong>나 인증 정보를 입력합니다.
+        비밀 필드는 <Eye size={12} className="inline text-white/50" /> 아이콘으로 보기/숨기기 전환이 가능합니다.
+      </Step>
+      <Step number="4">
+        <GuideBadge color="green"><CheckCircle2 size={12} className="inline" /> n8n에 등록</GuideBadge> 버튼을 누르면 완료! n8n에 크레덴셜이 생성됩니다.
+      </Step>
+
+      <H3>지원되는 서비스</H3>
+      <div className="grid grid-cols-4 gap-3 my-8">
+        {[
+          { emoji: "📝", name: "Notion" },
+          { emoji: "✈️", name: "Telegram" },
+          { emoji: "🤖", name: "OpenAI" },
+          { emoji: "🔑", name: "HTTP 헤더 인증" },
+          { emoji: "📊", name: "Airtable" },
+          { emoji: "💬", name: "Discord" },
+          { emoji: "📐", name: "Linear" },
+          { emoji: "📋", name: "Jira" },
+          { emoji: "📧", name: "SMTP" },
+          { emoji: "🗄️", name: "MySQL" },
+          { emoji: "🐘", name: "PostgreSQL" },
+          { emoji: "🐙", name: "GitHub" },
+          { emoji: "🦊", name: "GitLab" },
+          { emoji: "💳", name: "Stripe" },
+          { emoji: "☁️", name: "AWS" },
+          { emoji: "📱", name: "Twilio" },
+        ].map((svc, i) => (
+          <div
+            key={i}
+            className="flex items-center gap-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] px-4 py-3"
+          >
+            <span className="text-[14px]">{svc.emoji}</span>
+            <span className="text-[13px] text-white/55 font-medium">{svc.name}</span>
+          </div>
+        ))}
+      </div>
+      <Tip>목록에 없는 서비스도 n8n 크레덴셜 타입명을 알면 직접 입력하여 추가할 수 있습니다.</Tip>
+
+      <H3>OAuth2 서비스 안내</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        <GuideBadge color="yellow">Gmail</GuideBadge>{" "}
+        <GuideBadge color="yellow">Google Sheets</GuideBadge>{" "}
+        <GuideBadge color="yellow">Slack</GuideBadge>{" "}
+        <GuideBadge color="yellow">Google Drive</GuideBadge> 등
+        OAuth2 인증이 필요한 서비스는 브라우저에서 로그인 과정이 필요하기 때문에
+        <strong className="text-white"> n8n 웹 UI</strong>에서 직접 등록해야 합니다.
+      </p>
+      <Warning>
+        OAuth2 서비스는 Easy n8n에서 직접 추가할 수 없습니다.
+        n8n 웹 UI (Credentials → Add Credential)에서 등록한 후, 워크플로우 스캔으로 감지하세요.
+      </Warning>
 
       <H3>크레덴셜 삭제</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
-        직접 추가한 크레덴셜만 삭제할 수 있습니다. 자동 감지된 항목은 워크플로우 스캔 결과에 따라 갱신됩니다.
-        삭제는 Easy n8n 목록에서만 제거되며, n8n 서버의 실제 크레덴셜에는 영향을 주지 않습니다.
+        서비스 연결 목록에서 항목에 마우스를 올리면 <GuideBadge color="red"><Trash2 size={12} className="inline" /></GuideBadge> 삭제 버튼이 나타납니다.
+        삭제 시 n8n에서도 해당 크레덴셜이 제거됩니다.
       </p>
+      <Warning>삭제한 크레덴셜을 사용 중인 워크플로우가 있으면 실행 시 오류가 발생할 수 있습니다. 확인 후 삭제하세요.</Warning>
     </div>
   );
 }
+
+
+/* ====================================================================== */
+/*  Section: 피드백 (NEW)                                                    */
+/* ====================================================================== */
+
+function SectionFeedback() {
+  return (
+    <div>
+      <HeroCard gradient="from-[#f43f5e]/[0.08] to-[#fb7185]/[0.04]" borderColor="border-[#f43f5e]/[0.15]">
+        <FeedbackIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">버그 신고 · 피드백</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">Easy n8n에 대한 버그나 개선 아이디어를 직접 전달하세요</p>
+      </HeroCard>
+
+      <H2><Bug size={24} className="text-[#fb7185]" /> 버그 신고 · 피드백</H2>
+
+      <H3>피드백 보내는 방법</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        왼쪽 사이드바 하단의 <GuideBadge color="red"><Bug size={12} className="inline" /> 버그 신고 · 피드백</GuideBadge> 버튼을 클릭하면
+        피드백 모달이 열립니다.
+      </p>
+
+      <Step number="1">
+        <strong className="text-white">카테고리를 선택</strong>합니다: 버그 신고, 기능 제안, 질문, 기타 중 하나를 선택하세요.
+      </Step>
+      <Step number="2">
+        <strong className="text-white">제목과 내용</strong>을 입력합니다. 버그의 경우 재현 방법을 함께 적어주면 더 빠르게 해결할 수 있습니다.
+      </Step>
+      <Step number="3">
+        <strong className="text-white">보내기</strong> 버튼을 클릭하면 개발팀에게 직접 전달됩니다.
+      </Step>
+
+      <H3>카테고리 안내</H3>
+      <div className="grid grid-cols-2 gap-4 my-8">
+        {[
+          { emoji: "🐛", label: "버그 신고", desc: "프로그램 오류나 비정상 동작을 발견했을 때", color: "#f43f5e" },
+          { emoji: "💡", label: "기능 제안", desc: "새로운 기능이나 개선 사항을 제안할 때", color: "#6c63ff" },
+          { emoji: "❓", label: "질문", desc: "사용법이나 기능에 대해 궁금한 점이 있을 때", color: "#f59e0b" },
+          { emoji: "💬", label: "기타", desc: "그 외 전달하고 싶은 내용이 있을 때", color: "#22d3a0" },
+        ].map((cat, i) => (
+          <div
+            key={i}
+            className="rounded-2xl border px-6 py-5"
+            style={{ background: `${cat.color}08`, borderColor: `${cat.color}20` }}
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <span className="text-[18px]">{cat.emoji}</span>
+              <span className="text-[15px] font-semibold" style={{ color: `${cat.color}CC` }}>{cat.label}</span>
+            </div>
+            <p className="text-[14px] text-white/45 leading-relaxed">{cat.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      <Tip>피드백은 Google Chat을 통해 개발팀에게 실시간으로 전달됩니다. 이름은 선택 사항이며, 익명으로도 보낼 수 있습니다.</Tip>
+    </div>
+  );
+}
+
+
+/* ====================================================================== */
+/*  Section: 팁 & 기타 (NEW)                                                */
+/* ====================================================================== */
+
+function SectionTips() {
+  return (
+    <div>
+      <HeroCard gradient="from-[#fbbf24]/[0.08] to-[#f59e0b]/[0.04]" borderColor="border-[#fbbf24]/[0.15]">
+        <TipsIllust />
+        <h1 className="text-[26px] font-bold text-white text-center mt-4">팁 & 기타</h1>
+        <p className="text-[16px] text-white/50 text-center mt-2">Easy n8n을 더 잘 활용하는 방법들</p>
+      </HeroCard>
+
+      <H2><Lightbulb size={24} className="text-[#fbbf24]" /> 유용한 팁</H2>
+
+      <H3>AI에게 더 좋은 결과물 받기</H3>
+      <div className="space-y-4 my-8">
+        {[
+          { title: "구체적으로 요청하세요", desc: "\"알림 보내줘\" 보다 \"매주 월요일 9시에 Slack #general 채널로 주간 리포트를 보내줘\"가 더 좋은 결과를 만듭니다.", icon: Sparkles, color: "#6c63ff" },
+          { title: "서비스 이름을 명시하세요", desc: "\"이메일\" 대신 \"Gmail\", \"메신저\" 대신 \"Slack\"처럼 구체적인 서비스 이름을 사용하세요.", icon: Link2, color: "#22d3a0" },
+          { title: "단계별로 수정하세요", desc: "한 번에 모든 걸 바꾸려 하지 말고, 하나씩 수정 요청을 하면 더 정확합니다.", icon: GitBranch, color: "#a78bfa" },
+          { title: "에러가 나면 자동 디버깅을 사용하세요", desc: "워크플로우 실행 중 에러가 발생하면, AI가 자동으로 분석하고 수정해줍니다.", icon: Bug, color: "#fb7185" },
+        ].map((tip, i) => (
+          <div key={i} className="flex gap-5 rounded-2xl bg-white/[0.02] border border-white/[0.06] px-7 py-5">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+              style={{ background: `${tip.color}12`, border: `1px solid ${tip.color}25` }}
+            >
+              <tip.icon size={17} style={{ color: tip.color }} />
+            </div>
+            <div>
+              <div className="text-[16px] font-semibold text-white/80 mb-1">{tip.title}</div>
+              <div className="text-[15px] text-white/50 leading-relaxed">{tip.desc}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <H3>온보딩 가이드</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        처음 사용하시는 분을 위한 온보딩 가이드가 준비되어 있습니다.
+        앱 최초 실행 시 자동으로 표시되며, 다음 방법으로 다시 볼 수 있습니다:
+      </p>
+      <CheckList
+        title="온보딩 다시 보는 방법:"
+        items={[
+          "사이드바 하단의 \"온보딩 다시 보기\" 버튼 클릭",
+          "설정 탭 → 온보딩 가이드 → 토글을 ON으로 전환",
+        ]}
+      />
+
+      <H3>사이드바 기능 정리</H3>
+      <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] divide-y divide-white/[0.05] my-8 overflow-hidden">
+        {[
+          { icon: MessageSquare, label: "AI 채팅", desc: "워크플로우 생성·수정", color: "#6c63ff" },
+          { icon: Workflow, label: "워크플로우", desc: "전체 목록 관리·실행·삭제", color: "#6c63ff" },
+          { icon: History, label: "히스토리", desc: "생성 기록 확인", color: "#6c63ff" },
+          { icon: Settings, label: "설정", desc: "API 키·모델·크레덴셜·서비스 연결", color: "#6c63ff" },
+          { icon: BookOpen, label: "사용자 가이드", desc: "기능 설명서 (지금 보고 있는 페이지)", color: "#6c63ff" },
+          { icon: HelpCircle, label: "온보딩 다시 보기", desc: "초보자용 시작 가이드 팝업", color: "#a78bfa" },
+          { icon: Bug, label: "버그 신고 · 피드백", desc: "개발팀에 직접 피드백 전달", color: "#fb7185" },
+        ].map((item, i) => (
+          <div key={i} className="flex items-center gap-4 px-7 py-4">
+            <div
+              className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+              style={{ background: `${item.color}12` }}
+            >
+              <item.icon size={16} style={{ color: item.color }} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[15px] font-semibold text-white/75">{item.label}</span>
+              <span className="text-[14px] text-white/40 ml-3">{item.desc}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Divider />
+
+      <H3>자주 묻는 질문</H3>
+      <div className="space-y-4 my-8">
+        {[
+          { q: "워크플로우를 잘못 만들었어요. 되돌릴 수 있나요?", a: "네! AI 채팅에서 이전 버전의 워크플로우 메시지 아래 \"이 버전으로 되돌리기\" 버튼을 클릭하세요." },
+          { q: "n8n 연결이 안 돼요.", a: "설정에서 n8n URL과 API Key가 정확한지 확인하세요. 좌측 하단 상태 표시기가 \"n8n 연결됨\"인지 확인합니다." },
+          { q: "OAuth2 서비스 (Gmail 등)는 어떻게 추가하나요?", a: "n8n 웹 UI에서 직접 등록한 후, Easy n8n의 \"워크플로우 스캔\"으로 감지하세요." },
+          { q: "설정을 초기화하면 워크플로우도 삭제되나요?", a: "아니요. Easy n8n의 설정만 초기화됩니다. n8n에 배포된 워크플로우는 그대로 남습니다." },
+        ].map((faq, i) => (
+          <div key={i} className="rounded-2xl bg-white/[0.02] border border-white/[0.06] px-7 py-5">
+            <div className="flex items-start gap-3 mb-3">
+              <span className="text-[14px] font-bold text-[#a78bfa] shrink-0">Q.</span>
+              <span className="text-[16px] font-semibold text-white/80">{faq.q}</span>
+            </div>
+            <div className="flex items-start gap-3 ml-0.5">
+              <span className="text-[14px] font-bold text-[#22d3a0] shrink-0">A.</span>
+              <span className="text-[16px] text-white/55 leading-relaxed">{faq.a}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+/* ====================================================================== */
+/*  Section Component Map                                                  */
+/* ====================================================================== */
 
 const SECTION_COMPONENTS = {
   start:       SectionStart,
@@ -480,9 +1173,16 @@ const SECTION_COMPONENTS = {
   workflows:   SectionWorkflows,
   history:     SectionHistory,
   credentials: SectionCredentials,
+  services:    SectionServices,
+  feedback:    SectionFeedback,
+  tips:        SectionTips,
 };
 
-/* ── Main ── */
+
+/* ====================================================================== */
+/*  Main Page                                                              */
+/* ====================================================================== */
+
 export default function GuidePage() {
   const [active, setActive] = useState("start");
   const activeIdx = SECTIONS.findIndex(s => s.id === active);
@@ -497,7 +1197,7 @@ export default function GuidePage() {
         <div className="px-6 mb-6">
           <p className="text-[16px] font-bold text-white/50">목차</p>
         </div>
-        <nav className="flex flex-col gap-2 px-3">
+        <nav className="flex flex-col gap-2 px-3 overflow-y-auto pb-6">
           {SECTIONS.map(({ id, icon: Icon, label }) => {
             const isActive = active === id;
             return (
@@ -505,7 +1205,7 @@ export default function GuidePage() {
                 key={id}
                 onClick={() => setActive(id)}
                 className={cn(
-                  "flex items-center gap-4 px-6 py-4.5 rounded-xl text-left transition-all",
+                  "flex items-center gap-4 px-6 py-4.5 rounded-xl text-left transition-all cursor-pointer",
                   isActive
                     ? "bg-[#6c63ff]/[0.14] text-white"
                     : "text-white/60 hover:bg-white/[0.04] hover:text-white/85"
@@ -520,7 +1220,7 @@ export default function GuidePage() {
       </aside>
 
       {/* Content */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto" key={active}>
         <div style={{ paddingLeft: 60, paddingRight: 60, paddingTop: 56, paddingBottom: 56 }}>
           <Content />
 
@@ -530,7 +1230,7 @@ export default function GuidePage() {
             {prev ? (
               <button
                 onClick={() => setActive(prev.id)}
-                className="flex items-center gap-5 rounded-2xl border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/[0.18] transition-all px-8 py-6"
+                className="flex items-center gap-5 rounded-2xl border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/[0.18] transition-all px-8 py-6 cursor-pointer"
               >
                 <ChevronRight size={17} className="text-white/50 rotate-180 shrink-0" />
                 <div className="text-left">
@@ -542,7 +1242,7 @@ export default function GuidePage() {
             {next && (
               <button
                 onClick={() => setActive(next.id)}
-                className="flex items-center gap-5 rounded-2xl border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/[0.18] transition-all px-8 py-6 ml-auto"
+                className="flex items-center gap-5 rounded-2xl border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/[0.18] transition-all px-8 py-6 ml-auto cursor-pointer"
               >
                 <div className="text-right">
                   <div className="text-[13px] text-white/40 mb-1">다음</div>

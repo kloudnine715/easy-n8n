@@ -46,9 +46,11 @@ export const useAppStore = create(
       editingWorkflow: null,
       setEditingWorkflow: (wf) => set({ editingWorkflow: wf }),
 
-      // Onboarded
+      // Onboarding
       onboarded: false,
       setOnboarded: (v) => set({ onboarded: v }),
+      onboardingEnabled: true,
+      setOnboardingEnabled: (v) => set({ onboardingEnabled: v }),
 
       // Generation history
       history: [],
@@ -64,6 +66,7 @@ export const useAppStore = create(
         settings: s.settings,
         theme: s.theme,
         onboarded: s.onboarded,
+        onboardingEnabled: s.onboardingEnabled,
         history: s.history,
       }),
     }

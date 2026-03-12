@@ -8,10 +8,14 @@ import {
   Settings,
   Zap,
   BookOpen,
+  HelpCircle,
+  Bug,
 } from 'lucide-react';
+import { useAppStore } from '../store/appStore';
+import { FeedbackModal } from './feedback/FeedbackModal';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getHealth, waitForServer } from '../api/client';
+import { getHealth, waitForServer, waitForSettingsSync } from '../api/client';
 
 const nav = [
   {
@@ -31,9 +35,42 @@ const nav = [
   { to: '/guide', icon: BookOpen, label: '사용자 가이드', desc: '기능 설명서' },
 ];
 
+function ReplayOnboarding() {
+  const { onboarded, setOnboarded, onboardingEnabled } = useAppStore();
+  if (!onboarded) return null;
+  return (
+    <div className="px-4 pb-1">
+      <button
+        onClick={() => setOnboarded(false)}
+        className={cn(
+          'w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-150',
+          'text-white/40 hover:bg-white/[0.04] hover:text-white/65 cursor-pointer',
+        )}
+      >
+        <div className={cn(
+          'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
+          onboardingEnabled ? 'bg-[#6c63ff]/[0.08]' : 'bg-white/[0.04]',
+        )}>
+          <HelpCircle size={15} className={onboardingEnabled ? 'text-[#a78bfa]/50' : 'text-white/40'} />
+        </div>
+        <div className="flex flex-col items-start">
+          <span className="text-[13px] font-medium">온보딩 다시 보기</span>
+          {!onboardingEnabled && (
+            <span className="text-[11px] text-white/25">자동 표시 꺼짐</span>
+          )}
+        </div>
+      </button>
+    </div>
+  );
+}
+
 export function Layout({ children }) {
   const [serverReady, setServerReady] = useState(false);
-  useEffect(() => { waitForServer().then(() => setServerReady(true)); }, []);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  useEffect(() => {
+    Promise.all([waitForServer(), waitForSettingsSync()])
+      .then(() => setServerReady(true));
+  }, []);
 
   const { data, isLoading } = useQuery({
     queryKey: ['health'],
@@ -128,6 +165,23 @@ export function Layout({ children }) {
           ))}
         </nav>
 
+        {/* Onboarding replay + Feedback */}
+        <ReplayOnboarding />
+        <div className="px-4 pb-1">
+          <button
+            onClick={() => setFeedbackOpen(true)}
+            className={cn(
+              'w-full flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-150',
+              'text-white/40 hover:bg-[#f43f5e]/[0.06] hover:text-[#fb7185]/70 cursor-pointer',
+            )}
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#f43f5e]/[0.08] flex items-center justify-center shrink-0">
+              <Bug size={15} className="text-[#fb7185]/50" />
+            </div>
+            <span className="text-[13px] font-medium">버그 신고 · 피드백</span>
+          </button>
+        </div>
+
         {/* n8n Status */}
         <div className="pl-5 pr-4 pb-5 pt-2">
           <div
@@ -183,6 +237,7 @@ export function Layout({ children }) {
       </main>
 
       <ToastContainer />
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

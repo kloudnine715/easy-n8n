@@ -1,7 +1,13 @@
 use std::sync::Mutex;
 use tauri::Manager;
 
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
+
 struct ServerProcess(Mutex<Option<std::process::Child>>);
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -27,12 +33,15 @@ pub fn run() {
                 .expect("failed to create server log");
             let log_err = log_file.try_clone().expect("failed to clone log handle");
 
-            let child = std::process::Command::new(&server_exe)
-                .current_dir(&resource_dir)
+            let mut cmd = std::process::Command::new(&server_exe);
+            cmd.current_dir(&resource_dir)
                 .stdout(log_file)
-                .stderr(log_err)
-                .spawn()
-                .expect("failed to start server");
+                .stderr(log_err);
+
+            #[cfg(target_os = "windows")]
+            cmd.creation_flags(CREATE_NO_WINDOW);
+
+            let child = cmd.spawn().expect("failed to start server");
 
             app.manage(ServerProcess(Mutex::new(Some(child))));
             Ok(())
