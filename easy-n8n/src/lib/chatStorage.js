@@ -1,56 +1,57 @@
 const isTauri = !!(window.__TAURI_INTERNALS__ || window.__TAURI__);
 
-// ── Tauri filesystem backend ──
+const DIR = 'chat-sessions';
+const INDEX_FILE = `${DIR}/_index.json`;
+
+function sessionFile(id) {
+  return `${DIR}/${id}.json`;
+}
+
+// ── Tauri filesystem backend (uses BaseDirectory.AppData with relative paths) ──
 async function tauriBackend() {
-  const { mkdir, readTextFile, writeTextFile, remove } = await import('@tauri-apps/plugin-fs');
-  const { appDataDir, join } = await import('@tauri-apps/api/path');
+  const fs = await import('@tauri-apps/plugin-fs');
+  const { BaseDirectory } = fs;
+  const opts = { baseDir: BaseDirectory.AppData };
 
-  const DIR_NAME = 'chat-sessions';
-  let _dir = null;
-
-  async function dir() {
-    if (_dir) return _dir;
-    const base = await appDataDir();
-    _dir = await join(base, DIR_NAME);
-    await mkdir(_dir, { recursive: true }).catch(() => {});
-    return _dir;
-  }
+  try {
+    await fs.mkdir(DIR, { ...opts, recursive: true });
+  } catch { /* already exists */ }
 
   return {
     async loadSessionIndex() {
-      const d = await dir();
-      const fp = await join(d, '_index.json');
       try {
-        const raw = await readTextFile(fp);
+        const raw = await fs.readTextFile(INDEX_FILE, opts);
         return JSON.parse(raw);
       } catch {
         return [];
       }
     },
     async saveSessionIndex(index) {
-      const d = await dir();
-      const fp = await join(d, '_index.json');
-      await writeTextFile(fp, JSON.stringify(index));
+      try {
+        await fs.writeTextFile(INDEX_FILE, JSON.stringify(index), opts);
+      } catch (e) {
+        console.warn('saveSessionIndex failed:', e);
+      }
     },
     async loadSession(sessionId) {
-      const d = await dir();
-      const fp = await join(d, `${sessionId}.json`);
       try {
-        const raw = await readTextFile(fp);
+        const raw = await fs.readTextFile(sessionFile(sessionId), opts);
         return JSON.parse(raw);
       } catch {
         return null;
       }
     },
     async saveSession(sessionId, data) {
-      const d = await dir();
-      const fp = await join(d, `${sessionId}.json`);
-      await writeTextFile(fp, JSON.stringify(data));
+      try {
+        await fs.writeTextFile(sessionFile(sessionId), JSON.stringify(data), opts);
+      } catch (e) {
+        console.warn('saveSession failed:', e);
+      }
     },
     async deleteSessionFile(sessionId) {
-      const d = await dir();
-      const fp = await join(d, `${sessionId}.json`);
-      await remove(fp).catch(() => {});
+      try {
+        await fs.remove(sessionFile(sessionId), opts);
+      } catch { /* ignore */ }
     },
   };
 }
@@ -93,7 +94,12 @@ let _backend = null;
 async function getBackend() {
   if (_backend) return _backend;
   if (isTauri) {
-    _backend = await tauriBackend();
+    try {
+      _backend = await tauriBackend();
+    } catch (e) {
+      console.warn('Tauri FS init failed, falling back to localStorage:', e);
+      _backend = localStorageBackend();
+    }
   } else {
     _backend = localStorageBackend();
   }

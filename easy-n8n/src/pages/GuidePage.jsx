@@ -451,9 +451,8 @@ function SectionStart() {
         <h1 className="text-[32px] font-extrabold text-white mb-4 text-center mt-4">
           Easy n8n에 오신 것을 환영합니다!
         </h1>
-        <p className="text-[18px] text-white/60 leading-[1.9] text-center mx-auto" style={{ maxWidth: 520 }}>
-          AI에게 말하듯 설명하면 n8n 워크플로우가 자동으로 만들어지는 도구입니다.<br />
-          코딩 없이, 자연어만으로 자동화를 시작해보세요.
+        <p className="text-[18px] text-white/60 leading-[1.9] text-center mx-auto">
+          AI에게 말하듯 설명하면 n8n 워크플로우가 자동으로 만들어지는 도구입니다. 코딩 없이, 자연어만으로 자동화를 시작해보세요.
         </p>
       </HeroCard>
 
@@ -465,26 +464,28 @@ function SectionStart() {
 
       <div className="grid grid-cols-3 gap-5 my-8">
         {[
-          { icon: MessageSquare, color: "#6c63ff", title: "자연어로 요청", desc: "채팅으로 원하는 자동화를\n설명하세요" },
-          { icon: Sparkles, color: "#a78bfa", title: "AI가 자동 생성", desc: "워크플로우를 자동으로\n만들어줍니다" },
-          { icon: Zap, color: "#22d3a0", title: "n8n에 즉시 배포", desc: "생성 즉시 n8n에\n배포되어 실행됩니다" },
+          { icon: MessageSquare, color: "#6c63ff", title: "자연어로 요청", desc: "채팅으로 원하는 자동화를 설명하세요" },
+          { icon: Sparkles, color: "#a78bfa", title: "AI가 자동 생성", desc: "워크플로우를 자동으로 만들어줍니다" },
+          { icon: Zap, color: "#22d3a0", title: "n8n에 즉시 배포", desc: "생성 즉시 n8n에 배포되어 실행됩니다" },
         ].map((item, i) => (
           <motion.div
             key={i}
-            className="rounded-2xl bg-white/[0.02] border border-white/[0.06] text-center"
-            style={{ padding: '28px 20px' }}
+            className="flex items-center gap-4 rounded-2xl bg-white/[0.02] border border-white/[0.06]"
+            style={{ padding: '20px 24px' }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
           >
             <div
-              className="w-12 h-12 rounded-xl mx-auto mb-4 flex items-center justify-center"
+              className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
               style={{ background: `${item.color}15`, border: `1px solid ${item.color}28` }}
             >
-              <item.icon size={20} style={{ color: item.color }} />
+              <item.icon size={18} style={{ color: item.color }} />
             </div>
-            <div className="text-[16px] font-semibold text-white/80 mb-2">{item.title}</div>
-            <div className="text-[14px] text-white/45 leading-relaxed whitespace-pre-line">{item.desc}</div>
+            <div className="min-w-0">
+              <div className="text-[15px] font-semibold text-white/80">{item.title}</div>
+              <div className="text-[13px] text-white/45 mt-0.5">{item.desc}</div>
+            </div>
           </motion.div>
         ))}
       </div>
@@ -506,6 +507,7 @@ function SectionStart() {
         <strong className="text-white">n8n 연결</strong>을 설정합니다. n8n 서버 주소와 API Key를 입력하면 연결이 완료됩니다.
         좌측 하단에 <GuideBadge color="green">n8n 연결됨</GuideBadge> 상태가 뜨면 준비 완료!
       </Step>
+      <Tip>앱 시작 시 n8n 연결과 워크플로우·모델 목록이 자동으로 로드됩니다. 준비가 되지 않았으면 3초 간격으로 자동 재시도하므로 별도 새로고침이 필요 없습니다.</Tip>
       <Warning>세 가지 중 하나라도 빠지면 워크플로우 생성이 안 됩니다. 설정을 먼저 완료해주세요.</Warning>
     </div>
   );
@@ -732,11 +734,14 @@ function SectionChat() {
         툴바의 <GuideBadge>새 채팅</GuideBadge> 버튼을 누르면 현재 대화가 저장되고 새로운 채팅 세션이 시작됩니다.
         이전 세션은 세션 드롭다운이나 히스토리 페이지에서 다시 열 수 있습니다.
       </p>
+      <Tip>현재 세션에 대화가 없으면 새 채팅 버튼을 눌러도 중복 생성되지 않습니다.</Tip>
+      <Warning>AI가 응답 중일 때는 새 채팅 및 세션 전환이 비활성화됩니다. 응답이 완료된 후 전환할 수 있습니다.</Warning>
 
       <H3>채팅 세션 관리</H3>
       <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
         모든 채팅은 로컬에 자동 저장됩니다. 툴바의 세션 드롭다운에서 이전 대화를 전환하거나,
-        히스토리 페이지의 "채팅 세션" 탭에서 이름 변경·삭제가 가능합니다.
+        세션 목록에서 마우스를 올려 <GuideBadge color="red">삭제</GuideBadge> 버튼으로 불필요한 세션을 삭제할 수 있습니다.
+        히스토리 페이지의 "채팅 세션" 탭에서도 이름 변경·삭제가 가능합니다.
       </p>
       <Tip>AI는 현재 세션의 대화 내용만 참고합니다. 새로운 주제의 워크플로우를 만들 때는 "새 채팅"으로 시작하는 것이 좋습니다.</Tip>
     </div>
@@ -854,6 +859,15 @@ function SectionConsult() {
           "확장 및 커스터마이징 포인트",
         ]}
       />
+
+      <Divider />
+
+      <H3>채팅 세션 관리</H3>
+      <p className="text-[17px] text-white/72 leading-[1.9] mb-5">
+        AI 상담도 AI 생성과 동일하게 세션별로 자동 저장됩니다.
+        세션 드롭다운에서 이전 상담을 전환하거나, 마우스를 올려 삭제할 수 있습니다.
+        AI가 응답 중일 때는 새 채팅 및 세션 전환이 비활성화됩니다.
+      </p>
     </div>
   );
 }

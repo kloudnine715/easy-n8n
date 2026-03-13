@@ -15,6 +15,13 @@
     "fs:allow-mkdir",
     "fs:allow-read-dir",
     "fs:allow-remove",
-    "fs:allow-exists"
+    "fs:allow-exists",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "$APPDATA/**" },
+        { "path": "$RESOURCE/**" }
+      ]
+    }
   ]
 }

@@ -13,6 +13,7 @@ import {
   Search,
   Loader2,
   MessageCircle,
+  Trash2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/Button';
@@ -117,7 +118,7 @@ function MultiWorkflowSelect({ workflows, selectedIds, onToggle }) {
   );
 }
 
-function SessionDropdown({ sessions, currentSessionId, onSwitch, onNewChat }) {
+function SessionDropdown({ sessions, currentSessionId, onSwitch, onNewChat, onDelete, disabled }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -136,14 +137,15 @@ function SessionDropdown({ sessions, currentSessionId, onSwitch, onNewChat }) {
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => !disabled && setOpen((v) => !v)}
         className={cn(
           'flex items-center gap-2 rounded-xl font-medium',
           'bg-white/[0.03] border border-white/[0.08]',
-          'hover:bg-white/[0.06] hover:border-white/[0.15] transition-all',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30',
           open && 'border-primary/40 bg-white/[0.06]',
-          'text-white/60',
+          disabled
+            ? 'opacity-40 cursor-not-allowed'
+            : 'hover:bg-white/[0.06] hover:border-white/[0.15] transition-all text-white/60',
         )}
         style={{ height: 36, paddingLeft: 12, paddingRight: 12, fontSize: 13, maxWidth: 200 }}
       >
@@ -158,11 +160,11 @@ function SessionDropdown({ sessions, currentSessionId, onSwitch, onNewChat }) {
       {open && (
         <div
           className={cn(
-            'absolute z-50 mt-1.5 rounded-xl overflow-hidden',
+            'absolute right-0 z-50 mt-1.5 rounded-xl overflow-hidden',
             'bg-popover border border-white/[0.12]',
             'shadow-[0_16px_48px_rgba(0,0,0,0.6)]',
           )}
-          style={{ minWidth: 280, paddingTop: 4, paddingBottom: 4 }}
+          style={{ minWidth: 340, maxWidth: 420, paddingTop: 4, paddingBottom: 4 }}
         >
           <button
             type="button"
@@ -179,18 +181,30 @@ function SessionDropdown({ sessions, currentSessionId, onSwitch, onNewChat }) {
               <div className="text-white/25 text-center py-3 text-[13px]">다른 대화가 없어요</div>
             ) : (
               others.map((s) => (
-                <button
+                <div
                   key={s.id}
-                  type="button"
-                  onClick={() => { onSwitch(s.id); setOpen(false); }}
-                  className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 text-[13px] text-white/55 hover:bg-accent hover:text-white/80 transition-colors"
+                  className="group/item flex items-center hover:bg-accent transition-colors"
                 >
-                  <MessageCircle size={13} className="text-white/25 shrink-0" />
-                  <span className="truncate flex-1">{s.title}</span>
-                  {s.messageCount > 0 && (
-                    <span className="text-[11px] text-white/20 shrink-0">{s.messageCount}</span>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => { onSwitch(s.id); setOpen(false); }}
+                    className="flex items-center gap-2.5 flex-1 min-w-0 text-left px-4 py-2.5 text-[13px] text-white/55 hover:text-white/80 transition-colors"
+                  >
+                    <MessageCircle size={13} className="text-white/25 shrink-0" />
+                    <span className="truncate flex-1">{s.title}</span>
+                    {s.messageCount > 0 && (
+                      <span className="text-[11px] text-white/20 shrink-0">{s.messageCount}</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onDelete?.(s.id); }}
+                    className="opacity-0 group-hover/item:opacity-100 px-3 py-2.5 text-white/25 hover:text-red-400 transition-all shrink-0"
+                    title="삭제"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
               ))
             )}
           </div>
@@ -226,6 +240,8 @@ export function ChatToolbar({
   sessions,
   currentSessionId,
   onSwitchSession,
+  onDeleteSession,
+  streaming,
 }) {
   const isConsult = mode === 'consult';
 
@@ -321,6 +337,8 @@ export function ChatToolbar({
           currentSessionId={currentSessionId}
           onSwitch={onSwitchSession}
           onNewChat={onNewChat}
+          onDelete={onDeleteSession}
+          disabled={streaming}
         />
 
         {!isConsult && (
@@ -349,6 +367,7 @@ export function ChatToolbar({
           size="sm"
           variant="accent"
           onClick={onNewChat}
+          disabled={streaming}
           icon={<MessageSquarePlus size={14} />}
         >
           새 채팅
@@ -394,7 +413,7 @@ export function ChatToolbar({
           })}
           {selectedWfIds.length > 1 && (
             <span className="text-[12px] text-white/30 ml-1">
-              클릭하여 수정 대상 전환
+              클릭하여 {isConsult ? '참고' : '수정'} 대상 전환
             </span>
           )}
         </div>

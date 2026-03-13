@@ -49,6 +49,7 @@ export default function ChatPage({ mode = 'build' }) {
     sessions,
     currentSessionId,
     switchSession,
+    deleteSession,
     getCurrentTitle,
     getSessionsForMode,
   } = useChatSessionStore();
@@ -127,17 +128,45 @@ export default function ChatPage({ mode = 'build' }) {
     }
   }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Init workflows & models ──
+  // ── Init workflows & models (retry while empty) ──
   useEffect(() => {
-    getWorkflows()
-      .then((d) => setWorkflows(d.data?.workflows || []))
-      .catch((e) => console.warn('워크플로우 목록 로드 실패:', e));
-    getModels()
-      .then((d) => {
-        const ids = d.data?.models || [];
-        setModelOptions(ids.map((id) => ({ value: id, label: id })));
-      })
-      .catch((e) => console.warn('모델 목록 로드 실패:', e));
+    let cancelled = false;
+    let wfTimer, modelTimer;
+
+    const loadWorkflows = () => {
+      getWorkflows()
+        .then((d) => {
+          if (cancelled) return;
+          const list = d.data?.workflows || [];
+          setWorkflows(list);
+          if (list.length === 0) wfTimer = setTimeout(loadWorkflows, 3000);
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          console.warn('워크플로우 목록 로드 실패:', e);
+          wfTimer = setTimeout(loadWorkflows, 3000);
+        });
+    };
+
+    const loadModels = () => {
+      getModels()
+        .then((d) => {
+          if (cancelled) return;
+          const ids = d.data?.models || [];
+          setModelOptions(ids.map((id) => ({ value: id, label: id })));
+          if (ids.length === 0) modelTimer = setTimeout(loadModels, 3000);
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          console.warn('모델 목록 로드 실패:', e);
+          modelTimer = setTimeout(loadModels, 3000);
+        });
+    };
+
+    loadWorkflows();
+    loadModels();
+
+    return () => { cancelled = true; clearTimeout(wfTimer); clearTimeout(modelTimer); };
   }, []);
 
   useEffect(() => {
@@ -148,6 +177,7 @@ export default function ChatPage({ mode = 'build' }) {
 
   // ── New Chat (replaces reset) ──
   const handleNewChat = useCallback(async () => {
+    if (chatHistory.length === 0 && !stream.streamBubble) return;
     await newChat(mode);
     stream.clearSessionWorkflows();
     setSelectedWfIds([]);
@@ -156,7 +186,7 @@ export default function ChatPage({ mode = 'build' }) {
     setLocalEditing(null);
     setEditingWorkflow(null);
     setChatModel(settings.model || 'claude-sonnet-4-6');
-  }, [newChat, mode, stream, setEditingWorkflow, settings.model]);
+  }, [newChat, mode, stream, setEditingWorkflow, settings.model, chatHistory]);
 
   // ── Session switch ──
   const handleSwitchSession = useCallback(async (sessionId) => {
@@ -208,7 +238,7 @@ export default function ChatPage({ mode = 'build' }) {
               triggers.length > 0 ? `• 트리거: ${triggerNames}` : '• 트리거: 없음',
               `• 상태: ${wf.active ? '활성화 중' : '비활성화'}`,
               '',
-              '수정할 내용을 알려주세요!',
+              isConsult ? '궁금한 점을 질문해주세요!' : '수정할 내용을 알려주세요!',
             ].join('\n'),
           });
         }
@@ -504,6 +534,8 @@ export default function ChatPage({ mode = 'build' }) {
         sessions={modeSessions}
         currentSessionId={currentSessionId}
         onSwitchSession={handleSwitchSession}
+        onDeleteSession={deleteSession}
+        streaming={stream.loading}
       />
 
       {/* ── Messages area ── */}

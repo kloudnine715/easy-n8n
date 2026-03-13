@@ -9,6 +9,7 @@ easy-n8n/src-tauri/gen/schemas
 
 # Large binary resources (build locally with PyInstaller)
 easy-n8n/src-tauri/resources/server.exe
+easy-n8n/src-tauri/resources/server/server.exe
 easy-n8n/src-tauri/resources/backend.zip
 easy-n8n/src-tauri/resources/python/
 

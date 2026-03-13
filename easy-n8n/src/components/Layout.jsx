@@ -86,7 +86,10 @@ export function Layout({ children }) {
   const { data, isLoading } = useQuery({
     queryKey: ['health'],
     queryFn: getHealth,
-    refetchInterval: 30_000,
+    refetchInterval: (query) => {
+      const n8nOk = query.state.data?.data?.n8n?.status === 'connected';
+      return n8nOk ? 30_000 : 3_000;
+    },
     enabled: serverReady,
   });
 

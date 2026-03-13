@@ -29,32 +29,46 @@ export const useChatSessionStore = create((set, get) => ({
   _saveTimer: null,
 
   init: async (mode = 'build') => {
-    const index = await loadSessionIndex();
-    const migrated = index.map((s) => (s.mode ? s : { ...s, mode: 'build' }));
-    const sorted = migrated.sort((a, b) => b.updatedAt - a.updatedAt);
+    try {
+      const index = await loadSessionIndex();
+      const migrated = index.map((s) => (s.mode ? s : { ...s, mode: 'build' }));
+      const sorted = migrated.sort((a, b) => b.updatedAt - a.updatedAt);
 
-    const modeFiltered = sorted.filter((s) => s.mode === mode);
+      const modeFiltered = sorted.filter((s) => s.mode === mode);
 
-    if (modeFiltered.length > 0) {
-      const latest = modeFiltered[0];
-      const data = await loadSession(latest.id);
-      set({
-        sessions: sorted,
-        currentSessionId: latest.id,
-        activeMode: mode,
-        messages: data?.messages || [],
-        hydrated: true,
-      });
-    } else {
+      if (modeFiltered.length > 0) {
+        const latest = modeFiltered[0];
+        const data = await loadSession(latest.id);
+        set({
+          sessions: sorted,
+          currentSessionId: latest.id,
+          activeMode: mode,
+          messages: data?.messages || [],
+          hydrated: true,
+        });
+      } else {
+        const id = newId();
+        const now = Date.now();
+        const fallback = mode === 'consult' ? '새 상담' : '새 채팅';
+        const entry = { id, title: fallback, createdAt: now, updatedAt: now, mode, messageCount: 0 };
+        const updated = [entry, ...sorted];
+        await saveSessionIndex(updated).catch(() => {});
+        await saveSession(id, { messages: [] }).catch(() => {});
+        set({
+          sessions: updated,
+          currentSessionId: id,
+          activeMode: mode,
+          messages: [],
+          hydrated: true,
+        });
+      }
+    } catch (e) {
+      console.warn('Session init failed:', e);
       const id = newId();
       const now = Date.now();
       const fallback = mode === 'consult' ? '새 상담' : '새 채팅';
-      const entry = { id, title: fallback, createdAt: now, updatedAt: now, mode, messageCount: 0 };
-      const updated = [entry, ...sorted];
-      await saveSessionIndex(updated);
-      await saveSession(id, { messages: [] });
       set({
-        sessions: updated,
+        sessions: [{ id, title: fallback, createdAt: now, updatedAt: now, mode, messageCount: 0 }],
         currentSessionId: id,
         activeMode: mode,
         messages: [],
